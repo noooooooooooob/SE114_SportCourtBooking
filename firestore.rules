@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN';
+    }
+
+    function text(value, limit) {
+      return value is string && value.size() > 0 && value.size() <= limit;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        request.resource.data.id == uid &&
+        request.resource.data.role == 'CUSTOMER';
+      allow update: if isOwner(uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'favoriteFacilities']) &&
+        text(request.resource.data.fullName, 80) &&
+        request.resource.data.get('phone', '') is string &&
+        request.resource.data.get('phone', '').size() <= 20 &&
+        request.resource.data.get('favoriteFacilities', []) is list;
+    }
+
+    match /facilities/{facilityId} {
+      allow read: if signedIn() && (resource.data.status == 'ACTIVE' || isAdmin());
+      allow create: if isAdmin() && validFacility(facilityId) &&
+        getAfter(/databases/$(database)/documents/courts/$(facilityId + '_1')).data.facilityId == facilityId;
+    }
+
+    function validFacility(id) {
+      let data = request.resource.data;
+      let fields = ['id', 'name', 'address', 'district', 'latitude', 'longitude', 'openTime',
+        'closeTime', 'minPrice', 'ratingAvg', 'ratingCount', 'description', 'images', 'amenities', 'status'];
+      return data.keys().hasOnly(fields) &&
+        data.id == id && data.status == 'ACTIVE' &&
+        text(data.name, 100) && text(data.address, 250) && text(data.district, 80) &&
+        data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+        data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+        data.openTime is string && data.openTime.matches('([01][0-9]|2[0-3]):[0-5][0-9]') &&
+        data.closeTime is string && data.closeTime.matches('(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)') &&
+        data.minPrice is number && data.minPrice > 0 && data.minPrice <= 100000000 &&
+        data.ratingAvg == 0 && data.ratingCount == 0 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.images is list && data.images.size() <= 1 &&
+        (data.images.size() == 0 || (text(data.images[0], 2048) && data.images[0].matches('https://.+'))) &&
+        data.amenities is list && data.amenities.size() == 0;
+    }
+
+    match /courts/{courtId} {
+      allow read: if signedIn() && (resource.data.status == 'ACTIVE' || isAdmin());
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasOnly(['id', 'facilityId', 'name', 'courtType', 'status']) &&
+        request.resource.data.id == courtId &&
+        request.resource.data.status == 'ACTIVE' &&
+        request.resource.data.courtType == 'STANDARD_INDOOR' &&
+        text(request.resource.data.name, 100) &&
+        text(request.resource.data.facilityId, 100) &&
+        getAfter(/databases/$(database)/documents/facilities/$(request.resource.data.facilityId)).data.status == 'ACTIVE';
+    }
+
+    match /bookings/{id} {
+      allow read: if isOwner(resource.data.customerId);
+    }
+  }
+}

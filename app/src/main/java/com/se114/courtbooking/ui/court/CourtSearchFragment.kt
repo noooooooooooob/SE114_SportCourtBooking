@@ -28,9 +28,11 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.data.repository.FacilityRepository
+import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.ActivityCourtSearchBinding
 import com.se114.courtbooking.databinding.DialogCourtFiltersBinding
 import com.se114.courtbooking.databinding.HeaderCourtSearchBinding
@@ -51,6 +53,7 @@ class CourtSearchFragment : Fragment() {
     private val adapter = FacilityAdapter(::showFacility)
 
     private var facilities: List<Facility>? = null
+    private var usingDemoFacilities = false
     private var availableIds: Set<String>? = null
     private var resultsReady = false
     private var searchRequest = 0
@@ -121,21 +124,24 @@ class CourtSearchFragment : Fragment() {
     }
 
     private fun loadFacilities() {
+        val searchHeader = header
         header.btnSearch.isEnabled = false
         header.btnDistrict.isEnabled = false
         showState(R.string.court_search_loading, loading = true)
         repository.getActiveFacilities()
             .addOnSuccessListener { catalog ->
-                if (isAdded) {
-                    facilities = if (catalog.isNotEmpty()) catalog else getDemoFacilities()
+                if (_header === searchHeader) {
+                    usingDemoFacilities = catalog.isEmpty()
+                    facilities = if (usingDemoFacilities) getDemoFacilities() else catalog
                     header.btnSearch.isEnabled = true
                     header.btnDistrict.isEnabled = true
                     checkDate()
                 }
             }
             .addOnFailureListener { error ->
-                if (isAdded) {
+                if (_header === searchHeader) {
                     Log.w(TAG, "Unable to read facilities", error)
+                    usingDemoFacilities = true
                     facilities = getDemoFacilities()
                     header.btnSearch.isEnabled = true
                     header.btnDistrict.isEnabled = true
@@ -169,14 +175,14 @@ class CourtSearchFragment : Fragment() {
         showState(R.string.court_search_checking_date, loading = true)
         repository.getAvailableFacilityIds(selected.toString())
             .addOnSuccessListener { ids ->
-                if (request == searchRequest && isAdded) {
+                if (request == searchRequest && _header != null) {
                     availableIds = ids
                     resultsReady = true
                     renderResults()
                 }
             }
             .addOnFailureListener { error ->
-                if (request == searchRequest && isAdded) {
+                if (request == searchRequest && _header != null) {
                     Log.w(TAG, "Unable to check court availability", error)
                     showState(R.string.court_search_schedule_error, R.string.court_search_error_hint, retry = true)
                 }
@@ -351,11 +357,19 @@ class CourtSearchFragment : Fragment() {
             if (facility.amenities.isNotEmpty()) add(facility.amenities.joinToString(" • "))
             if (facility.description.isNotBlank()) add(facility.description)
         }
-        MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(facility.name)
             .setMessage(details.joinToString("\n\n"))
             .setPositiveButton(R.string.court_search_close, null)
-            .show()
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user != null && !usingDemoFacilities) {
+            dialog.setNeutralButton(R.string.profile_save_favorite) { _, _ ->
+                FavoriteFacilities.save(user.uid, facility.id).addOnCompleteListener { task ->
+                    notifyUser(if (task.isSuccessful) R.string.profile_favorite_saved else R.string.profile_error)
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun notifyUser(@StringRes message: Int) {
