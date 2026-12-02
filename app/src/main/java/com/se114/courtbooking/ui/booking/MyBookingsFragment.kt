@@ -1,11 +1,12 @@
 package com.se114.courtbooking.ui.booking
 
+import android.app.Activity
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -24,6 +25,13 @@ class MyBookingsFragment : Fragment() {
     private lateinit var adapter: BookingAdapter
     private val firestore = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
+
+    // Nạp lại danh sách sau khi màn chi tiết báo rằng booking vừa bị hủy.
+    private val bookingDetailLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) loadBookingsFromFirestore()
+    }
 
     private var allBookings = listOf<Booking>()
     private var currentTab = "UPCOMING"
@@ -45,7 +53,8 @@ class MyBookingsFragment : Fragment() {
 
     private fun setupRecyclerView() {
         adapter = BookingAdapter(emptyList()) { booking ->
-            Toast.makeText(requireContext(), "Xem chi tiết mã: ${booking.bookingCode}", Toast.LENGTH_SHORT).show()
+            // Chuyển dữ liệu card sang màn chi tiết thường hoặc lịch cố định.
+            bookingDetailLauncher.launch(BookingDetailActivity.createIntent(requireContext(), booking))
         }
         binding.rvBookings.layoutManager = LinearLayoutManager(requireContext())
         binding.rvBookings.adapter = adapter
@@ -102,7 +111,10 @@ class MyBookingsFragment : Fragment() {
             .whereEqualTo("customerId", userId)
             .get()
             .addOnSuccessListener { snapshot ->
-                allBookings = snapshot.toObjects(Booking::class.java)
+                // Gắn document ID vào model để nút hủy có thể cập nhật đúng bản ghi.
+                allBookings = snapshot.documents.mapNotNull { document ->
+                    document.toObject(Booking::class.java)?.apply { id = document.id }
+                }
                 if (allBookings.isEmpty()) mockSampleData() else filterBookings()
             }
             .addOnFailureListener { mockSampleData() }
