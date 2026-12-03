@@ -44,6 +44,10 @@
     <string name="booking_detail_total_per_session">Tổng tiền mỗi buổi</string>
     <string name="booking_detail_date_range_title">Thời gian áp dụng</string>
     <string name="booking_detail_date_range">Từ %1$s đến %2$s</string>
+    <string name="booking_detail_date_range_default_hint">Khoảng ngày này được tính theo chu kỳ mặc định một tháng.</string>
+    <string name="booking_detail_date_range_saved_hint">Thời gian áp dụng đã được bổ sung vào lịch.</string>
+    <string name="booking_detail_date_range_missing_hint">Chưa tải được lịch gốc; khoảng ngày bên trên chỉ là tạm tính.</string>
+    <string name="booking_detail_weekdays_missing">Chưa có thứ chơi trong tuần</string>
     <string name="booking_detail_hours">%1$s giờ</string>
     <string name="booking_detail_money">%1$sđ</string>
     <string name="booking_detail_price_per_hour">%1$s/giờ</string>
@@ -58,6 +62,7 @@
     <string name="booking_detail_cancel_action">Xác nhận hủy</string>
     <string name="booking_detail_cancel_missing_id">Không tìm thấy mã đặt sân để hủy.</string>
     <string name="booking_detail_cancel_success">Đã hủy lịch đặt.</string>
+    <string name="booking_detail_cancel_demo_success">Đã hủy lịch mẫu trong phiên này.</string>
     <string name="booking_detail_cancel_error">Không thể hủy lịch đặt. Vui lòng thử lại.</string>
     <string name="booking_status_confirmed">Đã xác nhận</string>
     <string name="booking_status_pending">Chờ xác nhận</string>

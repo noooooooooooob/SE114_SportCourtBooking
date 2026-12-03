@@ -330,6 +330,14 @@
                         android:layout_marginTop="4dp"
                         android:textColor="@color/home_muted"
                         android:textSize="13sp" />
+                    <TextView
+                        android:id="@+id/tvDateRangeHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:textColor="@color/home_hint"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

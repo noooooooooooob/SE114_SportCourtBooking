@@ -30,11 +30,20 @@ class MyBookingsFragment : Fragment() {
     private val bookingDetailLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) loadBookingsFromFirestore()
+        if (result.resultCode == Activity.RESULT_OK) {
+            val cancelledId = result.data?.getStringExtra(BookingDetailActivity.EXTRA_RESULT_BOOKING_ID)
+            if (!cancelledId.isNullOrBlank()) {
+                allBookings = allBookings.map { booking ->
+                    if (booking.id == cancelledId) booking.copy(status = "CANCELLED") else booking
+                }
+                filterBookings()
+            }
+        }
     }
 
     private var allBookings = listOf<Booking>()
     private var currentTab = "UPCOMING"
+    private var showingDemoBookings = false
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -54,7 +63,9 @@ class MyBookingsFragment : Fragment() {
     private fun setupRecyclerView() {
         adapter = BookingAdapter(emptyList()) { booking ->
             // Chuyển dữ liệu card sang màn chi tiết thường hoặc lịch cố định.
-            bookingDetailLauncher.launch(BookingDetailActivity.createIntent(requireContext(), booking))
+            bookingDetailLauncher.launch(
+                BookingDetailActivity.createIntent(requireContext(), booking, showingDemoBookings)
+            )
         }
         binding.rvBookings.layoutManager = LinearLayoutManager(requireContext())
         binding.rvBookings.adapter = adapter
@@ -115,7 +126,12 @@ class MyBookingsFragment : Fragment() {
                 allBookings = snapshot.documents.mapNotNull { document ->
                     document.toObject(Booking::class.java)?.apply { id = document.id }
                 }
-                if (allBookings.isEmpty()) mockSampleData() else filterBookings()
+                if (allBookings.isEmpty()) {
+                    mockSampleData()
+                } else {
+                    showingDemoBookings = false
+                    filterBookings()
+                }
             }
             .addOnFailureListener { mockSampleData() }
     }
@@ -132,6 +148,7 @@ class MyBookingsFragment : Fragment() {
     }
 
     private fun mockSampleData() {
+        showingDemoBookings = true
         allBookings = listOf(
             Booking(
                 id = "1",
@@ -152,7 +169,8 @@ class MyBookingsFragment : Fragment() {
                 bookingDate = "Thứ 3 và Thứ 5 hằng tuần",
                 startTime = "19:00",
                 endTime = "21:00",
-                totalAmount = 320000.0,
+                courtPrice = 70000.0,
+                totalAmount = 140000.0,
                 status = "PENDING",
                 recurringBookingId = "rec_01"
             )
