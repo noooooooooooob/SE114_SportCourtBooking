@@ -348,13 +348,28 @@ class CourtSearchFragment : Fragment() {
     }
 
     private fun showFacility(facility: Facility) {
-        // Mở màn hình Chi tiết cụm sân
-        val intent = Intent(requireContext(), FacilityDetailActivity::class.java).apply {
+        val intent = Intent(requireContext(), FacilityBookingActivity::class.java).apply {
             putExtra("FACILITY_ID", facility.id)
             putExtra("FACILITY_NAME", facility.name)
             putExtra("FACILITY_ADDRESS", facility.address)
             putExtra("FACILITY_PRICE", facility.minPrice ?: 80000.0)
+
+            putExtra("FACILITY_RATING_AVG", facility.ratingAvg)
+            putExtra("FACILITY_RATING_COUNT", facility.ratingCount)
+            putExtra("FACILITY_DESCRIPTION", facility.description)
+            putExtra("FACILITY_OPEN_TIME", facility.openTime)
+            putExtra("FACILITY_CLOSE_TIME", facility.closeTime)
+
+            putStringArrayListExtra(
+                "FACILITY_IMAGES",
+                ArrayList(facility.images)
+            )
+            putStringArrayListExtra(
+                "FACILITY_AMENITIES",
+                ArrayList(facility.amenities)
+            )
         }
+
         startActivity(intent)
     }
 

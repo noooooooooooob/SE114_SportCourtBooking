@@ -88,4 +88,9 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
+    <string name="favorite_login_required">Đăng nhập để lưu sân yêu thích.</string>
+    <string name="favorite_facility_missing">Không xác định được sân này.</string>
+    <string name="favorite_update_error">Chưa cập nhật được yêu thích. Vui lòng thử lại.</string>
+    <string name="favorite_add_accessibility">Thêm sân vào yêu thích</string>
+    <string name="favorite_remove_accessibility">Bỏ sân khỏi yêu thích</string>
 </resources>

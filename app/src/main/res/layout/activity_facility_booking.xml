@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/bookingRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    android:orientation="vertical">
+
+    <!-- Vùng chứa 3 Fragment + 1 nút Back chung -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/bookingViewPager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="start|top"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_circle_white"
+            android:elevation="6dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_back"
+            app:tint="#1F2937" />
+    </FrameLayout>
+
+    <!-- Thanh điều hướng 3 tab ở dưới đáy -->
+    <LinearLayout
+        android:id="@+id/bottomNavigation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_home_bottom_nav"
+        android:elevation="@dimen/home_dp_12"
+        android:orientation="horizontal"
+        android:paddingTop="@dimen/home_dp_8"
+        android:paddingBottom="@dimen/home_dp_10">
+
+        <!-- Tab 0: Chi tiết -->
+        <LinearLayout
+            android:id="@+id/navDetail"
+            style="@style/HomeNavigationItem">
+            <View
+                android:id="@+id/indicatorDetail"
+                style="@style/HomeNavigationIndicator"
+                android:visibility="visible" />
+            <ImageView
+                android:id="@+id/iconDetail"
+                style="@style/HomeNavigationIcon"
+                android:src="@drawable/ic_info_circle"
+                app:tint="@color/smash_primary" />
+            <TextView
+                android:id="@+id/labelDetail"
+                style="@style/HomeNavigationLabel"
+                android:text="Chi tiết"
+                android:textColor="@color/smash_primary"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tab 1: Đặt sân -->
+        <LinearLayout
+            android:id="@+id/navSingle"
+            style="@style/HomeNavigationItem">
+            <View
+                android:id="@+id/indicatorSingle"
+                style="@style/HomeNavigationIndicator"
+                android:visibility="invisible" />
+            <ImageView
+                android:id="@+id/iconSingle"
+                style="@style/HomeNavigationIcon"
+                android:src="@drawable/ic_calendar"
+                app:tint="@color/home_ink" />
+            <TextView
+                android:id="@+id/labelSingle"
+                style="@style/HomeNavigationLabel"
+                android:text="Đặt sân"
+                android:textColor="@color/home_muted" />
+        </LinearLayout>
+
+        <!-- Tab 2: Đặt cố định -->
+        <LinearLayout
+            android:id="@+id/navRecurring"
+            style="@style/HomeNavigationItem">
+            <View
+                android:id="@+id/indicatorRecurring"
+                style="@style/HomeNavigationIndicator"
+                android:visibility="invisible" />
+            <ImageView
+                android:id="@+id/iconRecurring"
+                style="@style/HomeNavigationIcon"
+                android:src="@drawable/ic_repeat"
+                app:tint="@color/home_ink" />
+            <TextView
+                android:id="@+id/labelRecurring"
+                style="@style/HomeNavigationLabel"
+                android:text="Đặt cố định"
+                android:textColor="@color/home_muted" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

@@ -16,48 +16,34 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="140dp">
+            android:paddingBottom="24dp">
 
-            <!-- Banner Slider & Header Image -->
+            <!-- Banner ảnh sân -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="300dp">
 
-                <!-- ViewPager2 cho phép quẹt qua lại các ảnh -->
                 <androidx.viewpager2.widget.ViewPager2
                     android:id="@+id/viewPagerBanner"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
 
-                <!-- Nút Back (Hình tròn mượt) -->
-                <ImageView
-                    android:id="@+id/btnBack"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="start|top"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="36dp"
-                    android:background="@drawable/bg_circle_white"
-                    android:elevation="4dp"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_back"
-                    app:tint="#1F2937" />
-
-                <!-- Nút Yêu thích (Hình tròn mượt) -->
                 <ImageView
                     android:id="@+id/btnFavorite"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:layout_gravity="end|top"
+                    android:layout_marginTop="16dp"
                     android:layout_marginEnd="16dp"
-                    android:layout_marginTop="36dp"
                     android:background="@drawable/bg_circle_white"
+                    android:clickable="true"
+                    android:contentDescription="@string/favorite_add_accessibility"
                     android:elevation="4dp"
+                    android:focusable="true"
                     android:padding="10dp"
                     android:src="@drawable/ic_heart"
                     app:tint="#1F2937" />
 
-                <!-- Badge số lượng ảnh (Đã nhích lên cao) -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -75,14 +61,14 @@
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
-                        android:text="1 / 4"
                         android:textColor="@color/white"
                         android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        tools:text="1 / 4" />
                 </com.google.android.material.card.MaterialCardView>
             </FrameLayout>
 
-            <!-- Card chứa nội dung chi tiết -->
+            <!-- Nội dung chi tiết sân -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -98,7 +84,6 @@
                     android:orientation="vertical"
                     android:padding="20dp">
 
-                    <!-- Tên sân -->
                     <TextView
                         android:id="@+id/tvCourtName"
                         android:layout_width="wrap_content"
@@ -106,9 +91,9 @@
                         android:textColor="#111827"
                         android:textSize="22sp"
                         android:textStyle="bold"
-                        tools:text="SmashBadminton Center" />
+                        tools:text="CLB Cầu Lông Sân Ga" />
 
-                    <!-- Địa chỉ & Đánh giá -->
+                    <!-- Địa chỉ và đánh giá -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -132,7 +117,7 @@
                             android:maxLines="1"
                             android:textColor="#6B7280"
                             android:textSize="13sp"
-                            tools:text="123 Nguyễn Văn A, Quận 1" />
+                            tools:text="1 Nguyễn Du, Bến Nghé, Quận 1" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -152,10 +137,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
-                            android:text="4.8 (1.2k đánh giá)"
                             android:textColor="#374151"
                             android:textSize="13sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            tools:text="4.6 (18 đánh giá)" />
                     </LinearLayout>
 
                     <View
@@ -164,7 +149,7 @@
                         android:layout_marginVertical="16dp"
                         android:background="#F3F4F6" />
 
-                    <!-- Giá tiền / giờ -->
+                    <!-- Giá thuê -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -195,11 +180,11 @@
                                 android:textColor="#00B578"
                                 android:textSize="18sp"
                                 android:textStyle="bold"
-                                tools:text="80.000đ/giờ" />
+                                tools:text="90.000đ/giờ" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Thông tin sân -->
+                    <!-- Mô tả sân -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -228,17 +213,20 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
+                        android:ellipsize="end"
                         android:lineSpacingExtra="4dp"
-                        android:text="Sân cầu lông chất lượng cao với không gian rộng rãi, thích hợp cho mọi đối tượng."
+                        android:maxLines="2"
                         android:textColor="#4B5563"
-                        android:textSize="14sp" />
+                        android:textSize="14sp"
+                        tools:text="Vị trí trung tâm thuận tiện di chuyển, có huấn luyện viên hỗ trợ." />
 
                     <TextView
                         android:id="@+id/btnViewMore"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="4dp"
+                        android:padding="6dp"
                         android:text="Xem thêm ∨"
                         android:textColor="#008060"
                         android:textSize="13sp"
@@ -268,149 +256,15 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <LinearLayout
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipAmenities"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
+                        app:chipSpacingHorizontal="8dp"
+                        app:chipSpacingVertical="8dp" />
 
-                        <!-- Phòng tắm -->
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
-                            app:cardBackgroundColor="#F3F4F6"
-                            app:cardCornerRadius="16dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:orientation="horizontal"
-                                android:paddingVertical="8dp">
-
-                                <ImageView
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:src="@drawable/ic_shower"
-                                    app:tint="#008060" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
-                                    android:text="Phòng tắm"
-                                    android:textColor="#374151"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <!-- Bãi xe -->
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
-                            app:cardBackgroundColor="#F3F4F6"
-                            app:cardCornerRadius="16dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:orientation="horizontal"
-                                android:paddingVertical="8dp">
-
-                                <ImageView
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:src="@drawable/ic_parking"
-                                    app:tint="#008060" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
-                                    android:text="Bãi xe"
-                                    android:textColor="#374151"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <!-- WiFi -->
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
-                            app:cardBackgroundColor="#F3F4F6"
-                            app:cardCornerRadius="16dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:orientation="horizontal"
-                                android:paddingVertical="8dp">
-
-                                <ImageView
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:src="@drawable/ic_wifi"
-                                    app:tint="#008060" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
-                                    android:text="WiFi"
-                                    android:textColor="#374151"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <!-- Tủ đồ -->
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            app:cardBackgroundColor="#F3F4F6"
-                            app:cardCornerRadius="16dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:orientation="horizontal"
-                                android:paddingVertical="8dp">
-
-                                <ImageView
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:src="@drawable/ic_locker"
-                                    app:tint="#008060" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
-                                    android:text="Tủ đồ"
-                                    android:textColor="#374151"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
-                    </LinearLayout>
-
-                    <!-- Khung giờ hoạt động -->
+                    <!-- Giờ hoạt động -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -439,131 +293,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Thứ 2 – Chủ Nhật:  6:00 – 23:00"
                         android:textColor="#4B5563"
-                        android:textSize="14sp" />
+                        android:textSize="14sp"
+                        tools:text="05:30 – 23:00" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-    <!-- Bottom Buttons Bar (Cố định ở đáy) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="@color/white"
-        android:elevation="12dp"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="24dp">
-
-        <!-- Nút 1: Đặt sân (Màu xanh lá) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btnSingleBooking"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="#00B578"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingVertical="10dp"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_marginEnd="10dp"
-                    android:src="@drawable/ic_calendar"
-                    app:tint="@color/white" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Đặt sân"
-                        android:textColor="@color/white"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Đặt một lần theo ngày và giờ"
-                        android:textColor="#E0F2FE"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Nút 2: Đặt lịch cố định (Viền xanh) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btnRecurringBooking"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="#00B578"
-            app:strokeWidth="1.5dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingVertical="10dp"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_marginEnd="10dp"
-                    android:src="@drawable/ic_repeat"
-                    app:tint="#00B578" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Đặt lịch cố định"
-                        android:textColor="#00B578"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Đặt lặp lại theo tuần"
-                        android:textColor="#6B7280"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-    </LinearLayout>
-
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

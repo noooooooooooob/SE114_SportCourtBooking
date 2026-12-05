@@ -48,7 +48,7 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ui.court.FacilityDetailActivity"
+            android:name=".ui.court.FacilityBookingActivity"
             android:exported="false" />
         <activity
             android:name=".ui.booking.BookingDetailActivity"
