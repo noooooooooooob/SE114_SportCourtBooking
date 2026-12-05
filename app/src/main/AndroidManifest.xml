@@ -44,6 +44,9 @@
         <activity
             android:name=".ui.court.FacilityDetailActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.booking.BookingDetailActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

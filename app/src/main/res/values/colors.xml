@@ -17,4 +17,5 @@
     <color name="home_hint">#8490A5</color>
     <color name="home_stroke">#E1E6EC</color>
     <color name="home_mint">#E1F7F1</color>
+    <color name="booking_detail_card">#F8FAFC</color>
 </resources>

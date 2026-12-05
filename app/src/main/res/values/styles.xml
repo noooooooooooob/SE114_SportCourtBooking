@@ -42,4 +42,37 @@
         <item name="android:layout_marginTop">@dimen/home_dp_4</item>
         <item name="android:textSize">@dimen/home_sp_12</item>
     </style>
+
+    <!-- Dùng chung cách căn lề cho các dòng thông tin trong hai màn chi tiết. -->
+    <style name="BookingDetailRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">11dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:minHeight">20dp</item>
+    </style>
+
+    <style name="BookingDetailRowIcon">
+        <item name="android:layout_width">18dp</item>
+        <item name="android:layout_height">18dp</item>
+        <item name="android:tint">@color/home_muted</item>
+    </style>
+
+    <style name="BookingDetailRowLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textColor">@color/home_muted</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="BookingDetailRowValue">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">end</item>
+        <item name="android:textColor">@color/home_ink</item>
+        <item name="android:textSize">14sp</item>
+    </style>
 </resources>
