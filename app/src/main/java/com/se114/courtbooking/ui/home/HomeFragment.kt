@@ -1,21 +1,24 @@
 package com.se114.courtbooking.ui.home
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.se114.courtbooking.ui.home.HomeFeaturedCourt
-import com.se114.courtbooking.ui.home.HomeFeaturedCourtAdapter
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.MainActivity
 import com.se114.courtbooking.R
 import com.se114.courtbooking.databinding.FragmentHomeBinding
+import com.se114.courtbooking.data.repository.BookingInbox
+import com.se114.courtbooking.ui.notifications.NotificationsActivity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -27,6 +30,7 @@ class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
+    private var inboxListener: ListenerRegistration? = null
 
     private var selectedDate: LocalDate = LocalDate.now(VIETNAM_ZONE)
     private var selectedDistrict: String = "Quận 1"
@@ -76,7 +80,7 @@ class HomeFragment : Fragment() {
         binding.btnFindCourts.setOnClickListener { openCourtSearch() }
         binding.btnSeeMore.setOnClickListener { openCourtSearch() }
         binding.btnNotifications.setOnClickListener {
-            Toast.makeText(requireContext(), R.string.home_placeholder_tab, Toast.LENGTH_SHORT).show()
+            startActivity(Intent(requireContext(), NotificationsActivity::class.java))
         }
         binding.etHomeSearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -126,6 +130,21 @@ class HomeFragment : Fragment() {
     private fun openCourtSearch() {
         // Tự động trượt sang Tab 1 (Tìm sân) trên MainActivity
         (activity as? MainActivity)?.findViewById<ViewPager2>(R.id.mainViewPager)?.setCurrentItem(1, true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        inboxListener = BookingInbox(requireContext(), uid).listen(
+            onError = { _binding?.notificationDot?.isVisible = false },
+            onNotices = { notices -> _binding?.notificationDot?.isVisible = notices.any { it.unread } }
+        )
+    }
+
+    override fun onPause() {
+        inboxListener?.remove()
+        inboxListener = null
+        super.onPause()
     }
 
     override fun onDestroyView() {

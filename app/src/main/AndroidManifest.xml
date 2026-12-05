@@ -35,6 +35,12 @@
             android:exported="false" />
         <activity
             android:name=".ui.admin.AdminActivity"
+            android:theme="@style/Theme.Smash.CourtSearch"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".ui.notifications.NotificationsActivity"
+            android:theme="@style/Theme.Smash.CourtSearch"
             android:exported="false" />
         <activity
             android:name=".ui.auth.RegisterActivity"

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="profile_danger">#B63346</color>
+    <color name="profile_avatar">#C3F1E5</color>
+    <string name="profile_title">Cá nhân</string>
+    <string name="profile_member">Thành viên SmashFlow</string>
+    <string name="profile_default_name">Khách hàng</string>
+    <string name="profile_account">Tài khoản</string>
+    <string name="profile_edit">Chỉnh sửa thông tin cá nhân</string>
+    <string name="profile_password">Đổi mật khẩu</string>
+    <string name="profile_my_list">Danh sách của tôi</string>
+    <string name="profile_favorites">Sân yêu thích</string>
+    <string name="profile_logout">Đăng xuất</string>
+    <string name="profile_logout_confirm">Bạn muốn đăng xuất khỏi SmashFlow?</string>
+    <string name="profile_name">Họ và tên</string>
+    <string name="profile_phone">Số điện thoại</string>
+    <string name="profile_current_password">Mật khẩu hiện tại</string>
+    <string name="profile_new_password">Mật khẩu mới</string>
+    <string name="profile_confirm_password">Nhập lại mật khẩu mới</string>
+    <string name="profile_password_invalid">Nhập mật khẩu hiện tại và mật khẩu mới trùng với ô xác nhận. Mật khẩu mới cần ít nhất 6 ký tự.</string>
+    <string name="profile_password_updated">Đã đổi mật khẩu.</string>
+    <string name="profile_password_error">Chưa đổi được mật khẩu. Kiểm tra mật khẩu hiện tại và thử lại.</string>
+    <string name="profile_info_invalid">Nhập họ tên và kiểm tra định dạng số điện thoại.</string>
+    <string name="profile_updated">Đã cập nhật thông tin.</string>
+    <string name="profile_error">Chưa đọc hoặc lưu được thông tin tài khoản.</string>
+    <string name="profile_empty_favorites">Chưa có sân yêu thích. Bạn có thể lưu sân khi xem chi tiết ở màn Tìm sân.</string>
+    <string name="profile_save_favorite">Lưu yêu thích</string>
+    <string name="profile_favorite_saved">Đã lưu sân yêu thích.</string>
+    <string name="profile_remove_favorite">Bỏ yêu thích</string>
+    <string name="profile_remove_favorite_confirm">Bỏ %1$s khỏi danh sách yêu thích?</string>
+    <string name="profile_favorite_removed">Đã bỏ yêu thích.</string>
+    <string name="voyager_save">Lưu</string>
+    <string name="voyager_close">Đóng</string>
+    <string name="voyager_loading">Đang tải…</string>
+    <string name="voyager_login_required">Vui lòng đăng nhập lại.</string>
+    <string name="inbox_subtitle">Cập nhật từ lịch đặt sân của bạn</string>
+    <string name="inbox_empty">Chưa có thông báo</string>
+    <string name="inbox_error">Chưa tải được thông báo</string>
+    <string name="inbox_unread">Chưa đọc</string>
+    <string name="inbox_status_confirmed">Lịch đã xác nhận</string>
+    <string name="inbox_status_pending">Lịch đang chờ xác nhận</string>
+    <string name="inbox_status_completed">Lịch đã hoàn thành</string>
+    <string name="inbox_status_cancelled">Lịch đã hủy</string>
+    <string name="inbox_facility">Đặt sân</string>
+    <string name="inbox_booking_code">Mã lịch %1$s</string>
+    <string name="inbox_slot">%1$s • %2$s–%3$s</string>
+    <string name="admin_title">Quản trị sân</string>
+    <string name="admin_create_title">Tạo cụm sân</string>
+    <string name="admin_create_hint">Nhập thông tin cơ sở và số lượng sân con. Các sân con sẽ được đánh số tự động.</string>
+    <string name="admin_check_role">Đang kiểm tra quyền…</string>
+    <string name="admin_forbidden">Chỉ tài khoản chủ sân (ADMIN) có quyền tạo sân.</string>
+    <string name="admin_role_error">Chưa xác minh được quyền. Hãy thử lại.</string>
+    <string name="admin_facility_name">Tên cụm sân</string>
+    <string name="admin_address">Địa chỉ</string>
+    <string name="admin_district">Khu vực</string>
+    <string name="admin_price">Giá thấp nhất (đ/giờ)</string>
+    <string name="admin_court_count">Số sân con (1–9)</string>
+    <string name="admin_open">Giờ mở cửa (HH:mm)</string>
+    <string name="admin_close">Giờ đóng cửa (HH:mm)</string>
+    <string name="admin_lat">Vĩ độ (không bắt buộc)</string>
+    <string name="admin_lon">Kinh độ (không bắt buộc)</string>
+    <string name="admin_description">Giới thiệu (không bắt buộc)</string>
+    <string name="admin_photo">URL ảnh HTTPS (không bắt buộc)</string>
+    <string name="admin_create">Tạo sân</string>
+    <string name="admin_saving">Đang tạo sân…</string>
+    <string name="admin_create_error">Chưa lưu được sân. Kiểm tra kết nối và quyền Firestore.</string>
+    <string name="admin_created">Đã tạo %1$s với %2$d sân con.</string>
+    <string name="admin_required">Vui lòng điền thông tin này.</string>
+    <string name="admin_invalid_price">Nhập giá từ 1 đến 100.000.000 đồng.</string>
+    <string name="admin_invalid_count">Nhập số sân con từ 1 đến %1$d.</string>
+    <string name="admin_invalid_hours">Nhập giờ dạng HH:mm với ít nhất một khung 30 phút trong ngày.</string>
+    <string name="admin_invalid_coordinates">Nhập cả hai tọa độ hợp lệ. Vĩ độ từ −90 đến 90, kinh độ từ −180 đến 180.</string>
+    <string name="admin_invalid_photo">Nhập đường dẫn ảnh bắt đầu bằng https://.</string>
+    <string name="admin_default_count" translatable="false">1</string>
+    <string name="admin_default_open" translatable="false">06:00</string>
+    <string name="admin_default_close" translatable="false">23:00</string>
+    <style name="Widget.Smash.ProfileRow" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/home_ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="iconTint">@color/court_accent</item>
+        <item name="iconPadding">12dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+</resources>

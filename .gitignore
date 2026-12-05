@@ -15,7 +15,7 @@
 local.properties
 
 # Visual Studio workspace cache
-/.vs/
+.vs/
 
 # Local Firebase setup
 /app/google-services.json

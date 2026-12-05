@@ -3,12 +3,30 @@ package com.se114.courtbooking.data.repository
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
+import com.se114.courtbooking.data.model.Court
 import com.se114.courtbooking.data.model.Facility
 
 class FacilityRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance("asia-southeast1")
 ) {
+    fun createFacility(facility: Facility, courtCount: Int): Task<Void> {
+        require(courtCount in 1..MAX_COURTS)
+        val facilityRef = firestore.collection("facilities").document()
+        val batch = firestore.batch()
+        batch.set(facilityRef, facility.copy(id = facilityRef.id))
+        for (number in 1..courtCount) {
+            val courtId = "${facilityRef.id}_$number"
+            val court = Court(
+                id = courtId,
+                facilityId = facilityRef.id,
+                name = "Sân ${number.toString().padStart(2, '0')}"
+            )
+            batch.set(firestore.collection("courts").document(courtId), court)
+        }
+        return batch.commit()
+    }
+
     fun getActiveFacilities(): Task<List<Facility>> =
         firestore.collection("facilities")
             .whereEqualTo("status", "ACTIVE")
@@ -30,4 +48,9 @@ class FacilityRepository(
                     ?: error("Missing facilityIds in availability response")
                 ids.filterIsInstance<String>().toSet()
             }
+
+    companion object {
+        // At most two rule document reads per write and one atomic request.
+        const val MAX_COURTS = 9
+    }
 }

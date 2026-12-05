@@ -40,12 +40,15 @@
                     app:tint="@color/home_ink" />
 
                 <View
+                    android:id="@+id/notificationDot"
                     android:layout_width="@dimen/home_dp_9"
                     android:layout_height="@dimen/home_dp_9"
                     android:layout_gravity="end|top"
                     android:layout_marginTop="@dimen/home_dp_6"
                     android:layout_marginEnd="@dimen/home_dp_7"
-                    android:background="@drawable/bg_home_notification_dot" />
+                    android:background="@drawable/bg_home_notification_dot"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
             </FrameLayout>
 
             <TextView
