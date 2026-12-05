@@ -46,6 +46,13 @@
             android:name=".ui.auth.RegisterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.court.FacilityDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.booking.BookingDetailActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

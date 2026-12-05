@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.content.DialogInterface
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Bundle
@@ -347,29 +348,14 @@ class CourtSearchFragment : Fragment() {
     }
 
     private fun showFacility(facility: Facility) {
-        val details = buildList {
-            if (facility.address.isNotBlank()) add(facility.address)
-            add(requireContext().priceText(facility.minPrice))
-            add(requireContext().ratingText(facility))
-            if (facility.openTime.isNotBlank() && facility.closeTime.isNotBlank()) {
-                add(getString(R.string.court_search_open_hours, facility.openTime, facility.closeTime))
-            }
-            if (facility.amenities.isNotEmpty()) add(facility.amenities.joinToString(" • "))
-            if (facility.description.isNotBlank()) add(facility.description)
+        // Mở màn hình Chi tiết cụm sân
+        val intent = Intent(requireContext(), FacilityDetailActivity::class.java).apply {
+            putExtra("FACILITY_ID", facility.id)
+            putExtra("FACILITY_NAME", facility.name)
+            putExtra("FACILITY_ADDRESS", facility.address)
+            putExtra("FACILITY_PRICE", facility.minPrice ?: 80000.0)
         }
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(facility.name)
-            .setMessage(details.joinToString("\n\n"))
-            .setPositiveButton(R.string.court_search_close, null)
-        val user = FirebaseAuth.getInstance().currentUser
-        if (user != null && !usingDemoFacilities) {
-            dialog.setNeutralButton(R.string.profile_save_favorite) { _, _ ->
-                FavoriteFacilities.save(user.uid, facility.id).addOnCompleteListener { task ->
-                    notifyUser(if (task.isSuccessful) R.string.profile_favorite_saved else R.string.profile_error)
-                }
-            }
-        }
-        dialog.show()
+        startActivity(intent)
     }
 
     private fun notifyUser(@StringRes message: Int) {
