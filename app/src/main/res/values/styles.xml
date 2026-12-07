@@ -75,4 +75,16 @@
         <item name="android:textColor">@color/home_ink</item>
         <item name="android:textSize">14sp</item>
     </style>
+
+    <style name="ReviewStarButton">
+        <item name="android:layout_width">56dp</item>
+        <item name="android:layout_height">60dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/home_hint</item>
+        <item name="android:textSize">38sp</item>
+    </style>
 </resources>
