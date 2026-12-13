@@ -17,6 +17,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.model.RecurringBooking
+import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -91,6 +92,19 @@ class BookingDetailActivity : AppCompatActivity() {
         binding.tvTotalPrice.text = money(intent.getDoubleExtra(EXTRA_TOTAL_PRICE, 0.0))
 
         renderBookingType()
+        if (!isDemoBooking && !isRecurring &&
+            (status.equals(STATUS_CONFIRMED, true) || status.equals(STATUS_PENDING, true)) &&
+            BookingRepository.isSlotEnded(
+                binding.tvBookingDate.text.toString(),
+                binding.tvEndTime.text.toString()
+            )
+        ) {
+            status = STATUS_COMPLETED
+            if (bookingId.isNotBlank()) {
+                firestore.collection(COLLECTION_BOOKINGS).document(bookingId)
+                    .update("status", STATUS_COMPLETED)
+            }
+        }
         renderStatus()
     }
 
@@ -210,6 +224,20 @@ class BookingDetailActivity : AppCompatActivity() {
                 mapOf("startDate" to generatedRange.first.toString(), "endDate" to generatedRange.second.toString())
             ).addOnSuccessListener {
                 binding.tvDateRangeHint.setText(R.string.booking_detail_date_range_saved_hint)
+            }
+        }
+        if (!isDemoBooking &&
+            (status.equals(STATUS_CONFIRMED, true) || status.equals(STATUS_PENDING, true)) &&
+            BookingRepository.isSlotEnded(
+                generatedRange.second.toString(),
+                binding.tvEndTime.text.toString()
+            )
+        ) {
+            status = STATUS_COMPLETED
+            document.reference.update("status", STATUS_COMPLETED)
+            if (bookingId.isNotBlank()) {
+                firestore.collection(COLLECTION_BOOKINGS).document(bookingId)
+                    .update("status", STATUS_COMPLETED)
             }
         }
         renderStatus()

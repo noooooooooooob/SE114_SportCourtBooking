@@ -69,7 +69,26 @@ service cloud.firestore {
     }
 
     match /bookings/{id} {
-      allow read: if isOwner(resource.data.customerId);
+      allow read: if signedIn();
+      allow create: if isOwner(request.resource.data.customerId) &&
+        request.resource.data.status in ['PENDING', 'CONFIRMED'] &&
+        request.resource.data.paymentStatus in ['UNPAID', 'PAID'] &&
+        request.resource.data.totalAmount is number &&
+        request.resource.data.totalAmount > 0;
+      allow update: if isOwner(resource.data.customerId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentStatus', 'cancelReason']);
+    }
+
+    match /recurring_bookings/{id} {
+      allow read: if signedIn();
+      allow create: if isOwner(request.resource.data.customerId) &&
+        request.resource.data.status in ['PENDING', 'CONFIRMED'] &&
+        request.resource.data.daysOfWeek is list &&
+        request.resource.data.daysOfWeek.size() > 0 &&
+        request.resource.data.totalAmount is number &&
+        request.resource.data.totalAmount > 0;
+      allow update: if isOwner(resource.data.customerId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'startDate', 'endDate']);
     }
   }
 }

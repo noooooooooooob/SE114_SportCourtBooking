@@ -33,31 +33,20 @@ class FacilityBookingActivity : AppCompatActivity() {
         val facilityName = intent.getStringExtra(EXTRA_FACILITY_NAME) ?: "CLB Cầu Lông"
         val facilityAddress = intent.getStringExtra(EXTRA_FACILITY_ADDRESS) ?: "TP. Hồ Chí Minh"
         val facilityPrice = intent.getDoubleExtra(EXTRA_FACILITY_PRICE, 80000.0)
-
-        val ratingAvg = intent.getDoubleExtra("FACILITY_RATING_AVG", 0.0)
-        val ratingCount = intent.getIntExtra("FACILITY_RATING_COUNT", 0)
-        val description = intent.getStringExtra("FACILITY_DESCRIPTION").orEmpty()
-        val openTime = intent.getStringExtra("FACILITY_OPEN_TIME").orEmpty()
-        val closeTime = intent.getStringExtra("FACILITY_CLOSE_TIME").orEmpty()
-
-        val images = intent.getStringArrayListExtra("FACILITY_IMAGES").orEmpty()
-        val amenities = intent.getStringArrayListExtra("FACILITY_AMENITIES").orEmpty()
+        val openTime = intent.getStringExtra(EXTRA_OPEN_TIME).orEmpty().ifBlank { "06:00" }
+        val closeTime = intent.getStringExtra(EXTRA_CLOSE_TIME).orEmpty().ifBlank { "22:00" }
+        val description = intent.getStringExtra(EXTRA_DESCRIPTION).orEmpty()
+        val ratingAvg = intent.getDoubleExtra(EXTRA_RATING_AVG, 0.0)
+        val ratingCount = intent.getIntExtra(EXTRA_RATING_COUNT, 0)
+        val imageUrl = intent.getStringArrayListExtra(EXTRA_IMAGES)?.firstOrNull()
+            ?: intent.getStringExtra(EXTRA_IMAGE_URL)
+        val usingDemo = intent.getBooleanExtra(EXTRA_USING_DEMO, false)
 
         setupViewPager(
-            facilityId = facilityId,
-            facilityName = facilityName,
-            facilityAddress = facilityAddress,
-            facilityPrice = facilityPrice,
-            ratingAvg = ratingAvg,
-            ratingCount = ratingCount,
-            description = description,
-            openTime = openTime,
-            closeTime = closeTime,
-            images = images,
-            amenities = amenities
+            facilityId, facilityName, facilityAddress, facilityPrice,
+            openTime, closeTime, description, ratingAvg, ratingCount, imageUrl, usingDemo
         )
         setupBottomNavClick()
-
         binding.btnBack.setOnClickListener {
             finish()
         }
@@ -68,39 +57,27 @@ class FacilityBookingActivity : AppCompatActivity() {
         facilityName: String,
         facilityAddress: String,
         facilityPrice: Double,
-        ratingAvg: Double,
-        ratingCount: Int,
-        description: String,
         openTime: String,
         closeTime: String,
-        images: List<String>,
-        amenities: List<String>
+        description: String,
+        ratingAvg: Double,
+        ratingCount: Int,
+        imageUrl: String?,
+        usingDemo: Boolean
     ) {
         binding.bookingViewPager.adapter = FacilityBookingPagerAdapter(
-            activity = this,
-            facilityId = facilityId,
-            facilityName = facilityName,
-            facilityAddress = facilityAddress,
-            facilityPrice = facilityPrice,
-            ratingAvg = ratingAvg,
-            ratingCount = ratingCount,
-            description = description,
-            openTime = openTime,
-            closeTime = closeTime,
-            images = images,
-            amenities = amenities
+            this, facilityId, facilityName, facilityAddress, facilityPrice,
+            openTime, closeTime, description, ratingAvg, ratingCount, imageUrl, usingDemo
         )
-
+        // Tắt vuốt ngang ở ViewPager ngoài để vuốt 4 ảnh banner ở màn Chi tiết không bị đụng
         binding.bookingViewPager.isUserInputEnabled = false
 
-        binding.bookingViewPager.registerOnPageChangeCallback(
-            object : ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) {
-                    super.onPageSelected(position)
-                    updateBottomNavUI(position)
-                }
+        binding.bookingViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                super.onPageSelected(position)
+                updateBottomNavUI(position)
             }
-        )
+        })
     }
 
     private fun setupBottomNavClick() {
@@ -139,5 +116,13 @@ class FacilityBookingActivity : AppCompatActivity() {
         const val EXTRA_FACILITY_NAME = "FACILITY_NAME"
         const val EXTRA_FACILITY_ADDRESS = "FACILITY_ADDRESS"
         const val EXTRA_FACILITY_PRICE = "FACILITY_PRICE"
+        const val EXTRA_OPEN_TIME = "FACILITY_OPEN_TIME"
+        const val EXTRA_CLOSE_TIME = "FACILITY_CLOSE_TIME"
+        const val EXTRA_DESCRIPTION = "FACILITY_DESCRIPTION"
+        const val EXTRA_RATING_AVG = "FACILITY_RATING_AVG"
+        const val EXTRA_RATING_COUNT = "FACILITY_RATING_COUNT"
+        const val EXTRA_IMAGES = "FACILITY_IMAGES"
+        const val EXTRA_IMAGE_URL = "IMAGE_URL"
+        const val EXTRA_USING_DEMO = "USING_DEMO"
     }
 }
