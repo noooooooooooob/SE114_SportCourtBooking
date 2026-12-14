@@ -22,6 +22,8 @@
     <string name="home_date_picker_title">Chọn ngày chơi</string>
     <string name="home_district_picker_title">Chọn khu vực</string>
     <string name="home_placeholder_tab">Màn hình này sẽ được bổ sung sau</string>
+    <string name="court_detail_open_directions">Mở chỉ đường trên Google Maps tới %1$s</string>
+    <string name="court_detail_maps_unavailable">Không thể mở ứng dụng bản đồ trên thiết bị này.</string>
 
     <!-- Booking detail screens -->
     <string name="booking_detail_title">Chi tiết đặt sân</string>
@@ -57,9 +59,10 @@
     <string name="booking_detail_cancel_hint">Bạn có thể hủy đặt sân trước 2 giờ so với thời gian bắt đầu.</string>
     <string name="booking_detail_recurring_cancel_hint">Bạn có thể hủy lịch cố định trước ít nhất 1 ngày so với ngày bắt đầu của tuần áp dụng.</string>
     <string name="booking_detail_cancel_title">Xác nhận hủy</string>
-    <string name="booking_detail_cancel_confirm">Bạn có chắc muốn hủy lượt đặt sân này không?</string>
-    <string name="booking_detail_cancel_recurring_confirm">Bạn có chắc muốn hủy toàn bộ lịch cố định này không?</string>
-    <string name="booking_detail_cancel_action">Xác nhận hủy</string>
+    <string name="booking_detail_cancel_confirm">Lượt đặt sân này sẽ bị hủy và khung giờ có thể được người khác đặt. Bạn có chắc muốn tiếp tục?</string>
+    <string name="booking_detail_cancel_recurring_confirm">Toàn bộ lịch cố định và các buổi lặp lại trong lịch này sẽ bị hủy. Bạn có chắc muốn tiếp tục?</string>
+    <string name="booking_detail_keep_booking">Giữ lịch</string>
+    <string name="booking_detail_cancel_action">Hủy lịch</string>
     <string name="booking_detail_cancel_missing_id">Không tìm thấy mã đặt sân để hủy.</string>
     <string name="booking_detail_cancel_success">Đã hủy lịch đặt.</string>
     <string name="booking_detail_cancel_demo_success">Đã hủy lịch mẫu trong phiên này.</string>
@@ -68,6 +71,24 @@
     <string name="booking_status_pending">Chờ xác nhận</string>
     <string name="booking_status_cancelled">Đã hủy</string>
     <string name="booking_status_completed">Đã hoàn thành</string>
+    <string name="booking_status_message_pending">Yêu cầu đặt sân đang chờ chủ sân xác nhận.</string>
+    <string name="booking_status_message_confirmed">Đặt sân đã được xác nhận. Bạn có thể xem lại thông tin bên dưới.</string>
+    <string name="booking_status_message_completed">Lượt chơi đã hoàn tất. Hãy chia sẻ trải nghiệm của bạn.</string>
+    <string name="booking_status_message_cancelled">Lịch này đã bị hủy và không còn hiệu lực.</string>
+    <string name="booking_review_title">Đánh giá sân</string>
+    <string name="booking_review_subtitle">Chia sẻ cảm nhận sau lượt chơi của bạn.</string>
+    <string name="booking_review_comment_hint">Bình luận của bạn</string>
+    <string name="booking_review_submit">Gửi đánh giá</string>
+    <string name="booking_review_rating_required">Vui lòng chọn số sao đánh giá.</string>
+    <string name="booking_review_comment_required">Vui lòng nhập bình luận.</string>
+    <string name="booking_review_demo_submitted">Đánh giá đã được lưu trên thiết bị này.</string>
+    <string name="booking_review_star_accessibility">Chọn %1$d sao</string>
+    <string name="booking_review_rating_prompt">Chạm vào sao để chấm điểm</string>
+    <string name="booking_review_rating_selected">%1$d/5 sao</string>
+    <string name="booking_review_saved_title">Đánh giá của bạn</string>
+    <string name="booking_review_rating_summary">%1$d/5 sao</string>
+    <string name="booking_review_edit">Chỉnh sửa đánh giá</string>
+    <string name="booking_review_update">Cập nhật đánh giá</string>
     <string name="booking_detail_sunday">Chủ nhật</string>
     <string name="booking_detail_monday">Thứ 2</string>
     <string name="booking_detail_tuesday">Thứ 3</string>

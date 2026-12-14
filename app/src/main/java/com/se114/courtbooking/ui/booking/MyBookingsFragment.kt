@@ -11,8 +11,6 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.databinding.ActivityMyBookingsBinding
@@ -23,9 +21,6 @@ class MyBookingsFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var adapter: BookingAdapter
-    private val firestore = FirebaseFirestore.getInstance()
-    private val auth = FirebaseAuth.getInstance()
-
     // Nạp lại danh sách sau khi màn chi tiết báo rằng booking vừa bị hủy.
     private val bookingDetailLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -43,7 +38,6 @@ class MyBookingsFragment : Fragment() {
 
     private var allBookings = listOf<Booking>()
     private var currentTab = "UPCOMING"
-    private var showingDemoBookings = false
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -57,14 +51,14 @@ class MyBookingsFragment : Fragment() {
 
         setupRecyclerView()
         setupTabs()
-        loadBookingsFromFirestore()
+        mockSampleData()
     }
 
     private fun setupRecyclerView() {
         adapter = BookingAdapter(emptyList()) { booking ->
             // Chuyển dữ liệu card sang màn chi tiết thường hoặc lịch cố định.
             bookingDetailLauncher.launch(
-                BookingDetailActivity.createIntent(requireContext(), booking, showingDemoBookings)
+                BookingDetailActivity.createIntent(requireContext(), booking)
             )
         }
         binding.rvBookings.layoutManager = LinearLayoutManager(requireContext())
@@ -111,31 +105,6 @@ class MyBookingsFragment : Fragment() {
         }
     }
 
-    private fun loadBookingsFromFirestore() {
-        val userId = auth.currentUser?.uid
-        if (userId == null) {
-            mockSampleData()
-            return
-        }
-
-        firestore.collection("bookings")
-            .whereEqualTo("customerId", userId)
-            .get()
-            .addOnSuccessListener { snapshot ->
-                // Gắn document ID vào model để nút hủy có thể cập nhật đúng bản ghi.
-                allBookings = snapshot.documents.mapNotNull { document ->
-                    document.toObject(Booking::class.java)?.apply { id = document.id }
-                }
-                if (allBookings.isEmpty()) {
-                    mockSampleData()
-                } else {
-                    showingDemoBookings = false
-                    filterBookings()
-                }
-            }
-            .addOnFailureListener { mockSampleData() }
-    }
-
     private fun filterBookings() {
         val filtered = when (currentTab) {
             "UPCOMING" -> allBookings.filter { it.status == "CONFIRMED" || it.status == "PENDING" }
@@ -148,31 +117,89 @@ class MyBookingsFragment : Fragment() {
     }
 
     private fun mockSampleData() {
-        showingDemoBookings = true
         allBookings = listOf(
             Booking(
-                id = "1",
-                bookingCode = "BK2026111501",
+                id = "demo-single-pending",
+                bookingCode = "BK2026120701",
                 facilityName = "SmashBadminton Center",
                 courtName = "Sân 01",
-                bookingDate = "15/11/2026",
+                bookingDate = "07/12/2026",
                 startTime = "18:00",
                 endTime = "20:00",
                 totalAmount = 160000.0,
+                status = "PENDING"
+            ),
+            Booking(
+                id = "demo-single-confirmed",
+                bookingCode = "BK2026121002",
+                facilityName = "Shuttle Arena",
+                courtName = "Sân 02",
+                bookingDate = "10/12/2026",
+                startTime = "19:00",
+                endTime = "21:00",
+                totalAmount = 180000.0,
                 status = "CONFIRMED"
             ),
             Booking(
-                id = "2",
-                bookingCode = "RC2026111801",
+                id = "demo-single-completed",
+                bookingCode = "BK2026120303",
+                facilityName = "SmashBadminton Center",
+                courtName = "Sân 03",
+                bookingDate = "03/12/2026",
+                startTime = "17:00",
+                endTime = "19:00",
+                totalAmount = 160000.0,
+                status = "COMPLETED"
+            ),
+            Booking(
+                id = "demo-single-cancelled",
+                bookingCode = "BK2026120104",
                 facilityName = "TopSpin Badminton Club",
-                courtName = "Sân 02",
+                courtName = "Sân 04",
+                bookingDate = "01/12/2026",
+                startTime = "20:00",
+                endTime = "22:00",
+                totalAmount = 140000.0,
+                status = "CANCELLED"
+            ),
+            Booking(
+                id = "demo-recurring-confirmed",
+                bookingCode = "RC2026121101",
+                facilityName = "TopSpin Badminton Club",
+                courtName = "Sân 05",
                 bookingDate = "Thứ 3 và Thứ 5 hằng tuần",
                 startTime = "19:00",
                 endTime = "21:00",
+                courtPrice = 80000.0,
+                totalAmount = 160000.0,
+                status = "CONFIRMED",
+                recurringBookingId = "demo-recurring-confirmed"
+            ),
+            Booking(
+                id = "demo-recurring-pending",
+                bookingCode = "RC2026121202",
+                facilityName = "Shuttle Arena",
+                courtName = "Sân 06",
+                bookingDate = "Thứ 2 và Thứ 4 hằng tuần",
+                startTime = "18:30",
+                endTime = "20:30",
+                courtPrice = 75000.0,
+                totalAmount = 150000.0,
+                status = "PENDING",
+                recurringBookingId = "demo-recurring-pending"
+            ),
+            Booking(
+                id = "demo-recurring-cancelled",
+                bookingCode = "RC2026121303",
+                facilityName = "SmashBadminton Center",
+                courtName = "Sân 07",
+                bookingDate = "Thứ 7 hằng tuần",
+                startTime = "08:00",
+                endTime = "10:00",
                 courtPrice = 70000.0,
                 totalAmount = 140000.0,
-                status = "PENDING",
-                recurringBookingId = "rec_01"
+                status = "CANCELLED",
+                recurringBookingId = "demo-recurring-cancelled"
             )
         )
         filterBookings()

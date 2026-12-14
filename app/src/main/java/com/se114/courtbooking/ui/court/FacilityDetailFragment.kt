@@ -1,5 +1,8 @@
 package com.se114.courtbooking.ui.court
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -140,6 +143,10 @@ class FacilityDetailFragment : Fragment() {
     private fun bindData() {
         binding.tvCourtName.text = facilityName
         binding.tvCourtAddress.text = facilityAddress
+        binding.tvCourtAddress.contentDescription = getString(
+            R.string.court_detail_open_directions,
+            facilityAddress
+        )
         binding.tvPricePerHour.text = "%,.0fđ/giờ".format(facilityPrice)
         binding.tvDescription.text = facilityDescription
 
@@ -176,6 +183,8 @@ class FacilityDetailFragment : Fragment() {
     }
 
     private fun setupListeners() {
+        binding.tvCourtAddress.setOnClickListener { openDirections() }
+
         binding.btnFavorite.setOnClickListener {
             val uid = FirebaseAuth.getInstance().currentUser?.uid
             if (uid == null) {
@@ -243,6 +252,38 @@ class FacilityDetailFragment : Fragment() {
             } else {
                 binding.tvDescription.maxLines = 2
                 binding.btnViewMore.text = "Xem thêm ∨"
+            }
+        }
+    }
+
+    private fun openDirections() {
+        if (facilityAddress.isBlank()) return
+
+        // Use a directions preview URL without dir_action=navigate, so Maps waits for
+        // the user to choose a travel mode and tap Start.
+        val mapsDirectionsUri = Uri.parse("https://www.google.com/maps/dir/")
+            .buildUpon()
+            .appendQueryParameter("api", "1")
+            .appendQueryParameter("destination", facilityAddress)
+            .appendQueryParameter("region", "VN")
+            .appendQueryParameter("hl", "vi")
+            .build()
+        val mapsPreviewIntent = Intent(
+            Intent.ACTION_VIEW,
+            mapsDirectionsUri
+        ).setPackage("com.google.android.apps.maps")
+
+        try {
+            startActivity(mapsPreviewIntent)
+        } catch (_: ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, mapsDirectionsUri))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(
+                    requireContext(),
+                    R.string.court_detail_maps_unavailable,
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
