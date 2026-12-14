@@ -28,21 +28,20 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
 
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/btnFavorite"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_gravity="end|top"
                     android:layout_marginTop="16dp"
                     android:layout_marginEnd="16dp"
                     android:background="@drawable/bg_circle_white"
-                    android:clickable="true"
                     android:contentDescription="@string/favorite_add_accessibility"
                     android:elevation="4dp"
-                    android:focusable="true"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_heart"
-                    app:tint="#1F2937" />
+                    android:foreground="?attr/selectableItemBackgroundBorderless"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_heart" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="wrap_content"

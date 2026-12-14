@@ -16,6 +16,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.databinding.ActivityMyBookingsBinding
+import com.se114.courtbooking.ui.notifications.bindInbox
 
 class MyBookingsFragment : Fragment() {
 
@@ -55,6 +56,7 @@ class MyBookingsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        binding.notificationButton.bindInbox(viewLifecycleOwner)
         setupRecyclerView()
         setupTabs()
         loadBookingsFromFirestore()

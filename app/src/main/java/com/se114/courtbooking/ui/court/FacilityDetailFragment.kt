@@ -5,20 +5,17 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
-import com.se114.courtbooking.R
-import com.se114.courtbooking.databinding.ActivityFacilityDetailBinding
-import android.content.res.ColorStateList
-import android.widget.Toast
-import androidx.core.content.ContextCompat
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
-import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.google.android.material.chip.Chip
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.ListenerRegistration
+import com.se114.courtbooking.R
+import com.se114.courtbooking.data.repository.FavoriteFacilities
+import com.se114.courtbooking.databinding.ActivityFacilityDetailBinding
 
 class FacilityDetailFragment : Fragment() {
 
@@ -31,8 +28,6 @@ class FacilityDetailFragment : Fragment() {
     private var facilityPrice: Double = 80000.0
     private var isDescriptionExpanded = false
 
-    private var isFavorite = false
-    private var isUpdatingFavorite = false
     private var favoriteListener: ListenerRegistration? = null
 
     private var facilityRatingAvg = 0.0
@@ -79,7 +74,7 @@ class FacilityDetailFragment : Fragment() {
         setupBannerSlider()
         bindData()
         setupListeners()
-        observeFavoriteState()
+        setupFavoriteButton()
     }
 
     private fun setupBannerSlider() {
@@ -176,65 +171,6 @@ class FacilityDetailFragment : Fragment() {
     }
 
     private fun setupListeners() {
-        binding.btnFavorite.setOnClickListener {
-            val uid = FirebaseAuth.getInstance().currentUser?.uid
-            if (uid == null) {
-                Toast.makeText(
-                    requireContext(),
-                    R.string.favorite_login_required,
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@setOnClickListener
-            }
-
-            val id = facilityId?.takeIf { it.isNotBlank() }
-            if (id == null) {
-                Toast.makeText(
-                    requireContext(),
-                    R.string.favorite_facility_missing,
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@setOnClickListener
-            }
-
-            if (isUpdatingFavorite) return@setOnClickListener
-
-            val shouldSave = !isFavorite
-            isUpdatingFavorite = true
-            binding.btnFavorite.isEnabled = false
-
-            val task = if (shouldSave) {
-                FavoriteFacilities.save(uid, id)
-            } else {
-                FavoriteFacilities.remove(uid, id)
-            }
-
-            task.addOnCompleteListener { result ->
-                if (_binding == null) return@addOnCompleteListener
-
-                isUpdatingFavorite = false
-                binding.btnFavorite.isEnabled = true
-
-                if (result.isSuccessful) {
-                    isFavorite = shouldSave
-                    renderFavoriteButton()
-
-                    Toast.makeText(
-                        requireContext(),
-                        if (shouldSave) R.string.profile_favorite_saved
-                        else R.string.profile_favorite_removed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    Toast.makeText(
-                        requireContext(),
-                        R.string.favorite_update_error,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
-
         binding.btnViewMore.setOnClickListener {
             isDescriptionExpanded = !isDescriptionExpanded
             if (isDescriptionExpanded) {
@@ -255,56 +191,70 @@ class FacilityDetailFragment : Fragment() {
         _binding = null
     }
 
-    private fun observeFavoriteState() {
+    private fun setupFavoriteButton() {
+        val detail = binding
+        val button = detail.btnFavorite
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         val id = facilityId?.takeIf { it.isNotBlank() }
 
         if (uid == null || id == null) {
-            isFavorite = false
-            renderFavoriteButton()
+            val message = if (uid == null) R.string.favorite_login_required else R.string.favorite_facility_missing
+            button.setOnClickListener {
+                Toast.makeText(button.context, message, Toast.LENGTH_SHORT).show()
+            }
             return
         }
 
-        favoriteListener = FirebaseFirestore.getInstance()
-            .collection("users")
-            .document(uid)
-            .addSnapshotListener { snapshot, error ->
-                if (_binding == null) return@addSnapshotListener
+        var favorite: Boolean? = null
+        var updating = false
 
-                if (error != null || snapshot?.exists() != true) {
-                    isFavorite = false
-                    renderFavoriteButton()
-                    return@addSnapshotListener
+        fun render() {
+            button.isEnabled = !updating
+            button.isSelected = favorite == true
+            button.setImageResource(if (button.isSelected) R.drawable.ic_profile_heart else R.drawable.ic_heart)
+            button.contentDescription = getString(
+                when (favorite) {
+                    true -> R.string.favorite_remove_accessibility
+                    false -> R.string.favorite_add_accessibility
+                    null -> R.string.favorite_retry_accessibility
                 }
+            )
+        }
 
-                val favoriteIds = (snapshot.get(FavoriteFacilities.FIELD) as? List<*>)
-                    ?.filterIsInstance<String>()
-                    .orEmpty()
-
-                isFavorite = id in favoriteIds
-                renderFavoriteButton()
+        fun observe() {
+            button.isEnabled = false
+            favoriteListener?.remove()
+            favoriteListener = FavoriteFacilities.observe(uid, id) onFavoriteChanged@{ saved ->
+                if (_binding !== detail) return@onFavoriteChanged
+                favorite = saved
+                render()
             }
-    }
+        }
 
-    private fun renderFavoriteButton() {
-        val button = _binding?.btnFavorite ?: return
-        val context = context ?: return
+        button.setOnClickListener {
+            val saved = favorite
+            if (saved == null) {
+                observe()
+                return@setOnClickListener
+            }
 
-        button.setImageResource(
-            if (isFavorite) R.drawable.ic_profile_heart
-            else R.drawable.ic_heart
-        )
+            updating = true
+            render()
+            val update = if (saved) FavoriteFacilities.remove(uid, id) else FavoriteFacilities.save(uid, id)
+            update.addOnCompleteListener { result ->
+                if (_binding !== detail) return@addOnCompleteListener
+                updating = false
+                render()
 
-        val tintColor = ContextCompat.getColor(
-            context,
-            if (isFavorite) R.color.court_accent else R.color.home_ink
-        )
-        button.imageTintList = ColorStateList.valueOf(tintColor)
-
-        button.contentDescription = getString(
-            if (isFavorite) R.string.favorite_remove_accessibility
-            else R.string.favorite_add_accessibility
-        )
+                val message = when {
+                    !result.isSuccessful -> R.string.favorite_update_error
+                    saved -> R.string.profile_favorite_removed
+                    else -> R.string.profile_favorite_saved
+                }
+                Toast.makeText(button.context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+        observe()
     }
 
     companion object {

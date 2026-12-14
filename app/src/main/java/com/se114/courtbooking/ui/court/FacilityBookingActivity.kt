@@ -1,5 +1,7 @@
 package com.se114.courtbooking.ui.court
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
@@ -11,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.viewpager2.widget.ViewPager2
 import com.se114.courtbooking.R
+import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.ActivityFacilityBookingBinding
 
 class FacilityBookingActivity : AppCompatActivity() {
@@ -34,14 +37,14 @@ class FacilityBookingActivity : AppCompatActivity() {
         val facilityAddress = intent.getStringExtra(EXTRA_FACILITY_ADDRESS) ?: "TP. Hồ Chí Minh"
         val facilityPrice = intent.getDoubleExtra(EXTRA_FACILITY_PRICE, 80000.0)
 
-        val ratingAvg = intent.getDoubleExtra("FACILITY_RATING_AVG", 0.0)
-        val ratingCount = intent.getIntExtra("FACILITY_RATING_COUNT", 0)
-        val description = intent.getStringExtra("FACILITY_DESCRIPTION").orEmpty()
-        val openTime = intent.getStringExtra("FACILITY_OPEN_TIME").orEmpty()
-        val closeTime = intent.getStringExtra("FACILITY_CLOSE_TIME").orEmpty()
+        val ratingAvg = intent.getDoubleExtra(EXTRA_FACILITY_RATING_AVG, 0.0)
+        val ratingCount = intent.getIntExtra(EXTRA_FACILITY_RATING_COUNT, 0)
+        val description = intent.getStringExtra(EXTRA_FACILITY_DESCRIPTION).orEmpty()
+        val openTime = intent.getStringExtra(EXTRA_FACILITY_OPEN_TIME).orEmpty()
+        val closeTime = intent.getStringExtra(EXTRA_FACILITY_CLOSE_TIME).orEmpty()
 
-        val images = intent.getStringArrayListExtra("FACILITY_IMAGES").orEmpty()
-        val amenities = intent.getStringArrayListExtra("FACILITY_AMENITIES").orEmpty()
+        val images = intent.getStringArrayListExtra(EXTRA_FACILITY_IMAGES).orEmpty()
+        val amenities = intent.getStringArrayListExtra(EXTRA_FACILITY_AMENITIES).orEmpty()
 
         setupViewPager(
             facilityId = facilityId,
@@ -139,5 +142,27 @@ class FacilityBookingActivity : AppCompatActivity() {
         const val EXTRA_FACILITY_NAME = "FACILITY_NAME"
         const val EXTRA_FACILITY_ADDRESS = "FACILITY_ADDRESS"
         const val EXTRA_FACILITY_PRICE = "FACILITY_PRICE"
+        private const val EXTRA_FACILITY_RATING_AVG = "FACILITY_RATING_AVG"
+        private const val EXTRA_FACILITY_RATING_COUNT = "FACILITY_RATING_COUNT"
+        private const val EXTRA_FACILITY_DESCRIPTION = "FACILITY_DESCRIPTION"
+        private const val EXTRA_FACILITY_OPEN_TIME = "FACILITY_OPEN_TIME"
+        private const val EXTRA_FACILITY_CLOSE_TIME = "FACILITY_CLOSE_TIME"
+        private const val EXTRA_FACILITY_IMAGES = "FACILITY_IMAGES"
+        private const val EXTRA_FACILITY_AMENITIES = "FACILITY_AMENITIES"
+
+        fun createIntent(context: Context, facility: Facility): Intent =
+            Intent(context, FacilityBookingActivity::class.java).apply {
+                putExtra(EXTRA_FACILITY_ID, facility.id)
+                putExtra(EXTRA_FACILITY_NAME, facility.name)
+                putExtra(EXTRA_FACILITY_ADDRESS, facility.address)
+                putExtra(EXTRA_FACILITY_PRICE, facility.minPrice ?: 80000.0)
+                putExtra(EXTRA_FACILITY_RATING_AVG, facility.ratingAvg)
+                putExtra(EXTRA_FACILITY_RATING_COUNT, facility.ratingCount)
+                putExtra(EXTRA_FACILITY_DESCRIPTION, facility.description)
+                putExtra(EXTRA_FACILITY_OPEN_TIME, facility.openTime)
+                putExtra(EXTRA_FACILITY_CLOSE_TIME, facility.closeTime)
+                putStringArrayListExtra(EXTRA_FACILITY_IMAGES, ArrayList(facility.images))
+                putStringArrayListExtra(EXTRA_FACILITY_AMENITIES, ArrayList(facility.amenities))
+            }
     }
 }

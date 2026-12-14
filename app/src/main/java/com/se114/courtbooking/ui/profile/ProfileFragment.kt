@@ -24,6 +24,7 @@ import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.data.repository.FacilityRepository
 import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.FragmentProfileBinding
+import com.se114.courtbooking.ui.court.FacilityBookingActivity
 import com.se114.courtbooking.utils.confirmLogout
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -122,7 +123,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     private fun showFavorites() {
         val user = auth.currentUser ?: return
-        val ids = (profile?.get(FavoriteFacilities.FIELD) as? List<*>)?.filterIsInstance<String>().orEmpty()
+        val ids = FavoriteFacilities.ids(profile)
         if (ids.isEmpty()) {
             favoritesDialog(emptyList(), user.uid)
             return
@@ -136,8 +137,12 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         FacilityRepository().getActiveFacilities().addOnCompleteListener { task ->
             if (!loading.isShowing) return@addOnCompleteListener
             loading.dismiss()
-            if (task.isSuccessful) favoritesDialog(task.result.filter { it.id in ids }, user.uid)
-            else notify(R.string.profile_error)
+            if (task.isSuccessful) {
+                val facilitiesById = task.result.associateBy(Facility::id)
+                favoritesDialog(ids.mapNotNull(facilitiesById::get), user.uid)
+            } else {
+                notify(R.string.profile_error)
+            }
         }
     }
 
@@ -147,17 +152,30 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             .setNegativeButton(R.string.voyager_close, null)
         if (facilities.isEmpty()) builder.setMessage(R.string.profile_empty_favorites)
         else builder.setItems(facilities.map { it.name }.toTypedArray()) { _, index ->
-            val facility = facilities[index]
-            dialog = MaterialAlertDialogBuilder(requireContext())
-                .setMessage(getString(R.string.profile_remove_favorite_confirm, facility.name))
-                .setNegativeButton(R.string.court_search_cancel, null)
-                .setPositiveButton(R.string.profile_remove_favorite) { _, _ ->
-                    FavoriteFacilities.remove(uid, facility.id).addOnCompleteListener { task ->
-                        notify(if (task.isSuccessful) R.string.profile_favorite_removed else R.string.profile_error)
-                    }
-                }.show()
+            showFavoriteActions(facilities[index], uid)
         }
         dialog = builder.show()
+    }
+
+    private fun showFavoriteActions(facility: Facility, uid: String) {
+        dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(facility.name)
+            .setItems(arrayOf(getString(R.string.profile_open_favorite), getString(R.string.profile_remove_favorite))) { _, index ->
+                if (index == 0) {
+                    startActivity(FacilityBookingActivity.createIntent(requireContext(), facility))
+                } else {
+                    dialog = MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(getString(R.string.profile_remove_favorite_confirm, facility.name))
+                        .setNegativeButton(R.string.court_search_cancel, null)
+                        .setPositiveButton(R.string.profile_remove_favorite) { _, _ ->
+                            FavoriteFacilities.remove(uid, facility.id).addOnCompleteListener { task ->
+                                notify(if (task.isSuccessful) R.string.profile_favorite_removed else R.string.favorite_update_error)
+                            }
+                        }.show()
+                }
+            }
+            .setNegativeButton(R.string.voyager_close, null)
+            .show()
     }
 
     private fun form(): LinearLayout = LinearLayout(requireContext()).apply {

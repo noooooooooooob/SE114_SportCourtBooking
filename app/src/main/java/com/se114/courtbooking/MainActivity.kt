@@ -5,11 +5,14 @@ import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.viewpager2.widget.ViewPager2
 import com.se114.courtbooking.databinding.ActivityMainBinding
+import com.se114.courtbooking.ui.court.CourtSearchFragment
+import java.time.LocalDate
 
 class MainActivity : AppCompatActivity() {
 
@@ -49,6 +52,24 @@ class MainActivity : AppCompatActivity() {
         binding.navSearch.setOnClickListener { binding.mainViewPager.setCurrentItem(1, true) }
         binding.navBookings.setOnClickListener { binding.mainViewPager.setCurrentItem(2, true) }
         binding.navProfile.setOnClickListener { binding.mainViewPager.setCurrentItem(3, true) }
+    }
+
+    fun openCourtSearch(
+        keyword: String = "",
+        district: String? = null,
+        date: LocalDate? = null,
+        sortByRating: Boolean = false
+    ) {
+        supportFragmentManager.setFragmentResult(
+            CourtSearchFragment.HOME_SEARCH_REQUEST,
+            bundleOf(
+                CourtSearchFragment.SEARCH_KEYWORD to keyword,
+                CourtSearchFragment.SEARCH_DISTRICT to district,
+                CourtSearchFragment.SEARCH_DATE to date?.toString(),
+                CourtSearchFragment.SEARCH_SORT_BY_RATING to sortByRating
+            )
+        )
+        binding.mainViewPager.setCurrentItem(1, true)
     }
 
     // Hàm đổi màu icon và di chuyển vạch xanh theo vị trí Tab (0, 1, 2, 3)

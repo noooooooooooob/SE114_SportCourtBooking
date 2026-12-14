@@ -18,17 +18,22 @@ service cloud.firestore {
       return value is string && value.size() > 0 && value.size() <= limit;
     }
 
+    function validUserUpdate() {
+      let changes = request.resource.data.diff(resource.data).affectedKeys();
+      return changes.hasOnly(['fullName', 'phone', 'favoriteFacilities']) &&
+        request.resource.data.get('favoriteFacilities', []) is list &&
+        (changes.hasOnly(['favoriteFacilities']) ||
+          (text(request.resource.data.fullName, 80) &&
+            request.resource.data.get('phone', '') is string &&
+            request.resource.data.get('phone', '').size() <= 20));
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create: if isOwner(uid) &&
         request.resource.data.id == uid &&
         request.resource.data.role == 'CUSTOMER';
-      allow update: if isOwner(uid) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'favoriteFacilities']) &&
-        text(request.resource.data.fullName, 80) &&
-        request.resource.data.get('phone', '') is string &&
-        request.resource.data.get('phone', '').size() <= 20 &&
-        request.resource.data.get('favoriteFacilities', []) is list;
+      allow update: if isOwner(uid) && validUserUpdate();
     }
 
     match /facilities/{facilityId} {
