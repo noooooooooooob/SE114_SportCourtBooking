@@ -1,5 +1,7 @@
 package com.se114.courtbooking.ui.court
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
@@ -11,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.viewpager2.widget.ViewPager2
 import com.se114.courtbooking.R
+import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.ActivityFacilityBookingBinding
 
 class FacilityBookingActivity : AppCompatActivity() {
@@ -132,5 +135,19 @@ class FacilityBookingActivity : AppCompatActivity() {
         const val EXTRA_IMAGES = "FACILITY_IMAGES"
         const val EXTRA_IMAGE_URL = "IMAGE_URL"
         const val EXTRA_USING_DEMO = "USING_DEMO"
+
+        fun createIntent(context: Context, facility: Facility): Intent =
+            Intent(context, FacilityBookingActivity::class.java).apply {
+                putExtra(EXTRA_FACILITY_ID, facility.id)
+                putExtra(EXTRA_FACILITY_NAME, facility.name)
+                putExtra(EXTRA_FACILITY_ADDRESS, facility.address)
+                putExtra(EXTRA_FACILITY_PRICE, facility.minPrice ?: 80000.0)
+                putExtra(EXTRA_RATING_AVG, facility.ratingAvg)
+                putExtra(EXTRA_RATING_COUNT, facility.ratingCount)
+                putExtra(EXTRA_DESCRIPTION, facility.description)
+                putExtra(EXTRA_OPEN_TIME, facility.openTime)
+                putExtra(EXTRA_CLOSE_TIME, facility.closeTime)
+                putStringArrayListExtra(EXTRA_IMAGES, ArrayList(facility.images))
+            }
     }
 }

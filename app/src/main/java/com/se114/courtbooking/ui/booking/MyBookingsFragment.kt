@@ -10,7 +10,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.firebase.auth.FirebaseAuth
 import com.google.android.material.button.MaterialButton
+import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.repository.BookingRepository
@@ -23,6 +25,9 @@ class MyBookingsFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var adapter: BookingAdapter
+    private val auth by lazy { FirebaseAuth.getInstance() }
+    private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private var showingDemoBookings = false
     // Nạp lại danh sách sau khi màn chi tiết báo rằng booking vừa bị hủy.
     private val bookingDetailLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -66,7 +71,11 @@ class MyBookingsFragment : Fragment() {
         adapter = BookingAdapter(emptyList()) { booking ->
             // Chuyển dữ liệu card sang màn chi tiết thường hoặc lịch cố định.
             bookingDetailLauncher.launch(
-                BookingDetailActivity.createIntent(requireContext(), booking)
+                BookingDetailActivity.createIntent(
+                    requireContext(),
+                    booking,
+                    isDemoBooking = showingDemoBookings
+                )
             )
         }
         binding.rvBookings.layoutManager = LinearLayoutManager(requireContext())
@@ -130,7 +139,9 @@ class MyBookingsFragment : Fragment() {
                     document.toObject(Booking::class.java)?.apply { id = document.id }
                 }
                 if (loaded.isEmpty()) {
-                    mockSampleData()
+                    showingDemoBookings = false
+                    allBookings = emptyList()
+                    filterBookings()
                 } else {
                     showingDemoBookings = false
                     BookingRepository().syncCompletedBookings(userId, loaded)
@@ -161,6 +172,7 @@ class MyBookingsFragment : Fragment() {
     }
 
     private fun mockSampleData() {
+        showingDemoBookings = true
         allBookings = listOf(
             Booking(
                 id = "demo-single-pending",

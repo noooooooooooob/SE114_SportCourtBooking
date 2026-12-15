@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.content.DialogInterface
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Bundle
@@ -202,7 +203,13 @@ class CourtSearchFragment : Fragment() {
             .addOnFailureListener { error ->
                 if (request == searchRequest && _header != null) {
                     Log.w(TAG, "Unable to check court availability", error)
-                    showState(R.string.court_search_schedule_error, R.string.court_search_error_hint, retry = true)
+                    // Keep the catalog visible if the availability function is unavailable.
+                    // The selected date cannot be verified, so show a brief notice and omit
+                    // the availability filter instead of presenting an empty search screen.
+                    availableIds = null
+                    resultsReady = true
+                    notifyUser(R.string.court_search_schedule_error)
+                    renderResults()
                 }
             }
     }

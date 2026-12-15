@@ -151,7 +151,7 @@ class FacilityDetailFragment : Fragment() {
         FirebaseFirestore.getInstance().collection("users").document(uid).get()
             .addOnSuccessListener { doc ->
                 if (!isAdded || _binding == null) return@addOnSuccessListener
-                val favs = (doc.get(FavoriteFacilities.FIELD) as? List<*>)?.filterIsInstance<String>().orEmpty()
+                val favs = FavoriteFacilities.ids(doc)
                 isFavorite = id in favs
                 renderFavoriteIcon()
             }
@@ -244,72 +244,6 @@ class FacilityDetailFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
-    }
-
-    private fun setupFavoriteButton() {
-        val detail = binding
-        val button = detail.btnFavorite
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        val id = facilityId?.takeIf { it.isNotBlank() }
-
-        if (uid == null || id == null) {
-            val message = if (uid == null) R.string.favorite_login_required else R.string.favorite_facility_missing
-            button.setOnClickListener {
-                Toast.makeText(button.context, message, Toast.LENGTH_SHORT).show()
-            }
-            return
-        }
-
-        var favorite: Boolean? = null
-        var updating = false
-
-        fun render() {
-            button.isEnabled = !updating
-            button.isSelected = favorite == true
-            button.setImageResource(if (button.isSelected) R.drawable.ic_profile_heart else R.drawable.ic_heart)
-            button.contentDescription = getString(
-                when (favorite) {
-                    true -> R.string.favorite_remove_accessibility
-                    false -> R.string.favorite_add_accessibility
-                    null -> R.string.favorite_retry_accessibility
-                }
-            )
-        }
-
-        fun observe() {
-            button.isEnabled = false
-            favoriteListener?.remove()
-            favoriteListener = FavoriteFacilities.observe(uid, id) onFavoriteChanged@{ saved ->
-                if (_binding !== detail) return@onFavoriteChanged
-                favorite = saved
-                render()
-            }
-        }
-
-        button.setOnClickListener {
-            val saved = favorite
-            if (saved == null) {
-                observe()
-                return@setOnClickListener
-            }
-
-            updating = true
-            render()
-            val update = if (saved) FavoriteFacilities.remove(uid, id) else FavoriteFacilities.save(uid, id)
-            update.addOnCompleteListener { result ->
-                if (_binding !== detail) return@addOnCompleteListener
-                updating = false
-                render()
-
-                val message = when {
-                    !result.isSuccessful -> R.string.favorite_update_error
-                    saved -> R.string.profile_favorite_removed
-                    else -> R.string.profile_favorite_saved
-                }
-                Toast.makeText(button.context, message, Toast.LENGTH_SHORT).show()
-            }
-        }
-        observe()
     }
 
     companion object {

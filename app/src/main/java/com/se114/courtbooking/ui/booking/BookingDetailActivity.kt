@@ -11,6 +11,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.bumptech.glide.Glide
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.model.RecurringBooking
@@ -27,8 +31,13 @@ class BookingDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivityBookingDetailBinding
 
     private var bookingId = ""
+    private var facilityId = ""
+    private var recurringBookingId: String? = null
     private var isRecurring = false
+    private var isDemoBooking = false
     private var status = "CONFIRMED"
+    private var recurringDocumentRef: DocumentReference? = null
+    private val firestore by lazy { FirebaseFirestore.getInstance() }
     private var selectedRating = 0
     private var savedReview: BookingReview? = null
     private lateinit var reviewStarViews: List<TextView>
@@ -57,7 +66,10 @@ class BookingDetailActivity : AppCompatActivity() {
     private fun bindBookingFromIntent() {
         // Màn mẫu lấy toàn bộ thông tin từ thẻ, không tải dữ liệu từ server.
         bookingId = intent.getStringExtra(EXTRA_BOOKING_ID).orEmpty()
+        facilityId = intent.getStringExtra(EXTRA_FACILITY_ID).orEmpty()
+        recurringBookingId = intent.getStringExtra(EXTRA_RECURRING_BOOKING_ID)
         isRecurring = intent.getBooleanExtra(EXTRA_IS_RECURRING, false)
+        isDemoBooking = intent.getBooleanExtra(EXTRA_IS_DEMO, false)
         status = intent.getStringExtra(EXTRA_STATUS) ?: STATUS_CONFIRMED
 
         binding.tvScreenTitle.setText(
@@ -83,7 +95,9 @@ class BookingDetailActivity : AppCompatActivity() {
         )
         binding.tvTotalPrice.text = money(intent.getDoubleExtra(EXTRA_TOTAL_PRICE, 0.0))
 
+        loadFacilityDetails()
         renderBookingType()
+        if (isRecurring) loadRecurringDetails()
         if (!isDemoBooking && !isRecurring &&
             (status.equals(STATUS_CONFIRMED, true) || status.equals(STATUS_PENDING, true)) &&
             BookingRepository.isSlotEnded(
@@ -153,7 +167,7 @@ class BookingDetailActivity : AppCompatActivity() {
 
         // Tìm bằng document key trước, rồi thử trường id để tương thích dữ liệu ERD hiện có.
         resolveRecurringDocument(id, ::bindRecurringDetails) {
-            showDefaultDateRange(isPersisted = false, sourceMissing = true)
+            showDefaultDateRange(sourceMissing = true)
         }
     }
 
@@ -181,7 +195,7 @@ class BookingDetailActivity : AppCompatActivity() {
     private fun bindRecurringDetails(document: DocumentSnapshot) {
         val recurring = document.toObject(RecurringBooking::class.java)
         if (recurring == null) {
-            showDefaultDateRange(isPersisted = false, sourceMissing = true)
+            showDefaultDateRange(sourceMissing = true)
             return
         }
         recurringDocumentRef = document.reference
@@ -264,12 +278,15 @@ class BookingDetailActivity : AppCompatActivity() {
         return Triple(start, end, needsPersistence)
     }
 
-    private fun showDefaultDateRange(isPersisted: Boolean, sourceMissing: Boolean = false) {
+    private fun showDefaultDateRange(sourceMissing: Boolean = false) {
         val codes = weekdayCodesFromLabel()
         val (start, end) = defaultDateRange(codes)
         binding.tvWeekdays.text = codes.mapNotNull(::weekdayLabel).joinToString(" và ")
             .ifBlank { getString(R.string.booking_detail_weekdays_missing) }
         showDateRange(start, end, generated = true)
+        if (sourceMissing) {
+            binding.tvDateRangeHint.setText(R.string.booking_detail_date_range_missing_hint)
+        }
     }
 
     private fun showDateRange(start: LocalDate, end: LocalDate, generated: Boolean) {
@@ -353,10 +370,42 @@ class BookingDetailActivity : AppCompatActivity() {
     }
 
     private fun completeCancellation() {
-        status = STATUS_CANCELLED
-        setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
-        Toast.makeText(this, R.string.booking_detail_cancel_demo_success, Toast.LENGTH_SHORT).show()
-        finish()
+        if (isDemoBooking) {
+            status = STATUS_CANCELLED
+            renderStatus()
+            setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
+            Toast.makeText(this, R.string.booking_detail_cancel_demo_success, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        if (bookingId.isBlank()) {
+            Toast.makeText(this, R.string.booking_detail_cancel_missing_id, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        binding.btnCancelBooking.isEnabled = false
+        val batch = firestore.batch()
+        batch.update(
+            firestore.collection(COLLECTION_BOOKINGS).document(bookingId),
+            "status",
+            STATUS_CANCELLED
+        )
+        recurringBookingId?.takeIf(String::isNotBlank)?.let { id ->
+            val recurringRef = recurringDocumentRef
+                ?: firestore.collection(COLLECTION_RECURRING_BOOKINGS).document(id)
+            batch.update(recurringRef, "status", STATUS_CANCELLED)
+        }
+        batch.commit()
+            .addOnSuccessListener {
+                status = STATUS_CANCELLED
+                setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
+                Toast.makeText(this, R.string.booking_detail_cancel_success, Toast.LENGTH_SHORT).show()
+                finish()
+            }
+            .addOnFailureListener {
+                binding.btnCancelBooking.isEnabled = true
+                Toast.makeText(this, R.string.booking_detail_cancel_error, Toast.LENGTH_SHORT).show()
+            }
     }
 
     private fun setupReviewForm() {
@@ -492,6 +541,9 @@ class BookingDetailActivity : AppCompatActivity() {
         private const val STATUS_COMPLETED = "COMPLETED"
 
         private const val EXTRA_BOOKING_ID = "booking_id"
+        private const val EXTRA_FACILITY_ID = "facility_id"
+        private const val EXTRA_RECURRING_BOOKING_ID = "recurring_booking_id"
+        private const val EXTRA_IS_DEMO = "is_demo_booking"
         private const val EXTRA_IS_RECURRING = "is_recurring"
         private const val EXTRA_STATUS = "booking_status"
         private const val EXTRA_FACILITY_NAME = "facility_name"
@@ -507,10 +559,21 @@ class BookingDetailActivity : AppCompatActivity() {
         private val vietnameseLocale = Locale("vi", "VN")
 
         // Chỉ truyền các trường cần hiển thị để Activity không phụ thuộc vào toàn bộ model.
-        fun createIntent(context: Context, booking: Booking): Intent =
+        private const val COLLECTION_BOOKINGS = "bookings"
+        private const val COLLECTION_RECURRING_BOOKINGS = "recurring_bookings"
+        private const val COLLECTION_FACILITIES = "facilities"
+
+        fun createIntent(
+            context: Context,
+            booking: Booking,
+            isDemoBooking: Boolean = booking.id.startsWith("demo-")
+        ): Intent =
             Intent(context, BookingDetailActivity::class.java).apply {
                 val recurring = !booking.recurringBookingId.isNullOrBlank()
                 putExtra(EXTRA_BOOKING_ID, booking.id)
+                putExtra(EXTRA_FACILITY_ID, booking.facilityId)
+                putExtra(EXTRA_RECURRING_BOOKING_ID, booking.recurringBookingId)
+                putExtra(EXTRA_IS_DEMO, isDemoBooking)
                 putExtra(EXTRA_IS_RECURRING, recurring)
                 putExtra(EXTRA_STATUS, booking.status)
                 putExtra(EXTRA_FACILITY_NAME, booking.facilityName)
