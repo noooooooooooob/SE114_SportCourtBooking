@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
+import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityMyBookingsBinding
 
 class MyBookingsFragment : Fragment() {
@@ -52,6 +53,11 @@ class MyBookingsFragment : Fragment() {
         setupRecyclerView()
         setupTabs()
         mockSampleData()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadBookingsFromFirestore()
     }
 
     private fun setupRecyclerView() {
@@ -103,6 +109,42 @@ class MyBookingsFragment : Fragment() {
                 btn.strokeWidth = 2
             }
         }
+    }
+
+    private fun loadBookingsFromFirestore() {
+        val userId = auth.currentUser?.uid
+        if (userId == null) {
+            mockSampleData()
+            return
+        }
+
+        firestore.collection("bookings")
+            .whereEqualTo("customerId", userId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                if (!isAdded || _binding == null) return@addOnSuccessListener
+                // Gắn document ID vào model để nút hủy và auto-complete cập nhật đúng bản ghi.
+                val loaded = snapshot.documents.mapNotNull { document ->
+                    document.toObject(Booking::class.java)?.apply { id = document.id }
+                }
+                if (loaded.isEmpty()) {
+                    mockSampleData()
+                } else {
+                    showingDemoBookings = false
+                    BookingRepository().syncCompletedBookings(userId, loaded)
+                        .addOnSuccessListener { synced ->
+                            if (!isAdded || _binding == null) return@addOnSuccessListener
+                            allBookings = synced
+                            filterBookings()
+                        }
+                        .addOnFailureListener {
+                            if (!isAdded || _binding == null) return@addOnFailureListener
+                            allBookings = loaded
+                            filterBookings()
+                        }
+                }
+            }
+            .addOnFailureListener { mockSampleData() }
     }
 
     private fun filterBookings() {

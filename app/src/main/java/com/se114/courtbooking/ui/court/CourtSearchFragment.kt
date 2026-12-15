@@ -368,6 +368,7 @@ class CourtSearchFragment : Fragment() {
                 "FACILITY_AMENITIES",
                 ArrayList(facility.amenities)
             )
+            putExtra(FacilityBookingActivity.EXTRA_USING_DEMO, usingDemoFacilities)
         }
 
         startActivity(intent)

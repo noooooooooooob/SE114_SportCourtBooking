@@ -51,6 +51,9 @@
             android:name=".ui.court.FacilityBookingActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.court.BookingPaymentActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.booking.BookingDetailActivity"
             android:exported="false" />
     </application>
