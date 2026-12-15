@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 320dp is the carousel card's maximum width; the adapter shrinks it to fit narrow screens. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="@dimen/home_dp_320"
+    android:layout_width="@dimen/home_dp_344"
     android:layout_height="wrap_content"
     android:layout_marginEnd="@dimen/home_dp_14"
+    android:clickable="true"
+    android:focusable="true"
     app:cardBackgroundColor="@color/white"
     app:cardCornerRadius="@dimen/home_dp_20"
     app:cardElevation="@dimen/home_dp_3"
@@ -24,7 +25,7 @@
                 android:id="@+id/courtPhoto"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="@string/home_featured_title"
+                android:importantForAccessibility="no"
                 android:scaleType="centerCrop"
                 android:src="@drawable/court_photo_placeholder" />
 
@@ -50,7 +51,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/home_dp_4"
-                    android:text="@string/home_demo_rating"
                     android:textColor="@color/smash_primary"
                     android:textSize="@dimen/home_sp_14"
                     android:textStyle="bold" />

@@ -1,11 +1,15 @@
 <resources>
     <string name="app_name">SE114_SportCourtBooking</string>
-    <string name="home_greeting">Xin chào, Bảo!</string>
+    <string name="home_greeting">Xin chào!</string>
+    <string name="home_greeting_named">Xin chào, %1$s!</string>
     <string name="home_greeting_subtitle">Chơi cầu lông thôi nào! 🏸</string>
     <string name="home_notifications">Thông báo</string>
+    <string name="notifications_unread_count">Thông báo, %1$d chưa đọc</string>
+    <string name="notifications_badge_overflow">9+</string>
     <string name="home_search_hint">Tìm sân cầu lông...</string>
     <string name="home_today">Hôm nay</string>
     <string name="home_default_district">Quận 1</string>
+    <string name="home_all_districts_short">Tất cả</string>
     <string name="home_find_courts">Tìm sân</string>
     <string name="home_featured_title">Sân nổi bật</string>
     <string name="home_see_more">Xem thêm</string>
@@ -13,14 +17,13 @@
     <string name="home_tab_search">Tìm sân</string>
     <string name="home_tab_bookings">Lịch đặt</string>
     <string name="home_tab_profile">Cá nhân</string>
-    <string name="home_featured_price">%1$sđ/giờ</string>
-    <string name="home_demo_rating">4.8</string>
-    <string name="home_demo_court_name">SmashBadminton Center</string>
-    <string name="home_demo_court_address">123 Nguyễn Văn A, Quận 1</string>
-    <string name="home_demo_court_name_two">Shuttle Arena</string>
-    <string name="home_demo_court_address_two">45 Lê Văn Sỹ, Quận 3</string>
+    <string name="home_featured_loading">Đang tải sân nổi bật</string>
+    <string name="home_featured_empty">Chưa có sân nổi bật.</string>
+    <string name="home_featured_error">Không tải được sân nổi bật.</string>
+    <string name="home_rating_label">%1$s sao</string>
     <string name="home_date_picker_title">Chọn ngày chơi</string>
     <string name="home_district_picker_title">Chọn khu vực</string>
+    <string name="home_district_error">Không tải được danh sách khu vực.</string>
     <string name="home_placeholder_tab">Màn hình này sẽ được bổ sung sau</string>
     <string name="court_detail_open_directions">Mở chỉ đường trên Google Maps tới %1$s</string>
     <string name="court_detail_maps_unavailable">Không thể mở ứng dụng bản đồ trên thiết bị này.</string>

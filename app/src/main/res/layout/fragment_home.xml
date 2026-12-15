@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_home_canvas"
+    android:focusableInTouchMode="true"
     android:orientation="vertical">
 
     <ScrollView
@@ -19,50 +18,37 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="@dimen/home_dp_24"
             android:paddingTop="@dimen/home_dp_18"
-            android:paddingEnd="@dimen/home_dp_24"
             android:paddingBottom="@dimen/home_dp_28">
 
-            <FrameLayout
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/home_dp_56">
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/home_dp_24"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <ImageButton
-                    android:id="@+id/btnNotifications"
-                    android:layout_width="@dimen/home_dp_48"
-                    android:layout_height="@dimen/home_dp_48"
-                    android:layout_gravity="end|center_vertical"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/home_notifications"
-                    android:padding="@dimen/home_dp_11"
-                    android:src="@drawable/ic_home_bell"
-                    app:tint="@color/home_ink" />
+                <TextView
+                    android:id="@+id/tvHomeGreeting"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:text="@string/home_greeting"
+                    android:textColor="@color/home_ink"
+                    android:textSize="@dimen/home_sp_28"
+                    android:textStyle="bold" />
 
-                <View
-                    android:id="@+id/notificationDot"
-                    android:layout_width="@dimen/home_dp_9"
-                    android:layout_height="@dimen/home_dp_9"
-                    android:layout_gravity="end|top"
-                    android:layout_marginTop="@dimen/home_dp_6"
-                    android:layout_marginEnd="@dimen/home_dp_7"
-                    android:background="@drawable/bg_home_notification_dot"
-                    android:importantForAccessibility="no"
-                    android:visibility="gone" />
-            </FrameLayout>
+                <include
+                    android:id="@+id/notificationButton"
+                    layout="@layout/button_notifications" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/home_dp_10"
-                android:text="@string/home_greeting"
-                android:textColor="@color/home_ink"
-                android:textSize="@dimen/home_sp_28"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/home_dp_24"
                 android:layout_marginTop="@dimen/home_dp_4"
                 android:text="@string/home_greeting_subtitle"
                 android:textColor="@color/home_muted"
@@ -70,9 +56,10 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/home_dp_56"
-                android:layout_marginTop="@dimen/home_dp_22"
-                app:cardBackgroundColor="@color/white"
+                android:layout_height="@dimen/home_dp_52"
+                android:layout_marginHorizontal="@dimen/home_dp_24"
+                android:layout_marginTop="@dimen/home_dp_18"
+                app:cardBackgroundColor="@color/home_control_surface"
                 app:cardCornerRadius="@dimen/home_dp_24"
                 app:cardElevation="@dimen/home_dp_0"
                 app:strokeColor="@color/home_stroke"
@@ -110,23 +97,19 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- MainActivity stacks this search row when its measured width is under 344dp. -->
             <LinearLayout
-                android:id="@+id/homeFilterRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/home_dp_24"
                 android:layout_marginTop="@dimen/home_dp_14"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/homeFilterSelection"
                     android:layout_width="@dimen/home_dp_0"
-                    android:layout_height="match_parent"
+                    android:layout_height="@dimen/home_dp_48"
                     android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="@color/white"
+                    app:cardBackgroundColor="@color/home_control_surface"
                     app:cardCornerRadius="@dimen/home_dp_28"
                     app:cardElevation="@dimen/home_dp_0"
                     app:strokeColor="@color/home_stroke"
@@ -159,9 +142,13 @@
 
                             <TextView
                                 android:id="@+id/tvHomeDate"
-                                android:layout_width="wrap_content"
+                                android:layout_width="@dimen/home_dp_0"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/home_dp_7"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
                                 android:text="@string/home_today"
                                 android:textColor="@color/home_ink"
                                 android:textSize="@dimen/home_sp_14" />
@@ -200,10 +187,12 @@
 
                             <TextView
                                 android:id="@+id/tvHomeDistrict"
-                                android:layout_width="wrap_content"
+                                android:layout_width="@dimen/home_dp_0"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/home_dp_6"
+                                android:layout_weight="1"
                                 android:ellipsize="end"
+                                android:gravity="center"
                                 android:maxLines="1"
                                 android:text="@string/home_default_district"
                                 android:textColor="@color/home_ink"
@@ -223,10 +212,13 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFindCourts"
                     android:layout_width="@dimen/home_dp_104"
-                    android:layout_height="@dimen/home_dp_56"
+                    android:layout_height="@dimen/home_dp_48"
                     android:layout_marginStart="@dimen/home_dp_10"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="@string/home_find_courts"
                     android:textAllCaps="false"
+                    android:textColor="@color/white"
                     android:textSize="@dimen/home_sp_15"
                     android:textStyle="bold"
                     app:backgroundTint="@color/smash_primary"
@@ -237,7 +229,8 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/home_dp_30"
+                android:layout_marginHorizontal="@dimen/home_dp_24"
+                android:layout_marginTop="@dimen/home_dp_14"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -245,6 +238,7 @@
                     android:layout_width="@dimen/home_dp_0"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:accessibilityHeading="true"
                     android:text="@string/home_featured_title"
                     android:textColor="@color/home_ink"
                     android:textSize="@dimen/home_sp_20"
@@ -260,21 +254,54 @@
                     android:drawableEnd="@drawable/ic_court_next"
                     android:drawablePadding="@dimen/home_dp_4"
                     android:gravity="center_vertical"
-                    android:padding="@dimen/home_dp_4"
+                    android:minHeight="@dimen/home_dp_48"
+                    android:paddingStart="@dimen/home_dp_8"
                     android:text="@string/home_see_more"
                     android:textColor="@color/smash_primary"
                     android:textSize="@dimen/home_sp_14" />
             </LinearLayout>
 
+            <ProgressBar
+                android:id="@+id/featuredProgress"
+                android:layout_width="@dimen/home_dp_32"
+                android:layout_height="@dimen/home_dp_32"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/home_dp_22"
+                android:contentDescription="@string/home_featured_loading"
+                android:indeterminateTint="@color/smash_primary"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/featuredStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/home_dp_24"
+                android:layout_marginTop="@dimen/home_dp_12"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/home_muted"
+                android:textSize="@dimen/home_sp_15"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/retryFeatured"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/home_dp_16"
+                android:text="@string/court_search_retry"
+                android:textColor="@color/smash_primary"
+                android:visibility="gone" />
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/featuredCourts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/home_dp_12"
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never"
-                android:paddingBottom="@dimen/home_dp_4" />
+                android:paddingStart="@dimen/home_dp_24"
+                android:paddingEnd="@dimen/home_dp_24"
+                android:paddingBottom="@dimen/home_dp_12" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
