@@ -2,6 +2,7 @@ package com.se114.courtbooking.ui.home
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +11,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.viewpager2.widget.ViewPager2
+import android.widget.Toast
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
@@ -18,6 +20,7 @@ import com.se114.courtbooking.MainActivity
 import com.se114.courtbooking.R
 import com.se114.courtbooking.databinding.FragmentHomeBinding
 import com.se114.courtbooking.data.repository.BookingInbox
+import com.se114.courtbooking.data.repository.FacilityRepository
 import com.se114.courtbooking.ui.notifications.NotificationsActivity
 import java.time.Instant
 import java.time.LocalDate
@@ -31,6 +34,7 @@ class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
     private var inboxListener: ListenerRegistration? = null
+    private var featuredAdapter: HomeFeaturedCourtAdapter? = null
 
     private var selectedDate: LocalDate = LocalDate.now(VIETNAM_ZONE)
     private var selectedDistrict: String = "Quận 1"
@@ -52,25 +56,37 @@ class HomeFragment : Fragment() {
     private fun setupFeaturedCourts() {
         binding.featuredCourts.layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        binding.featuredCourts.adapter = HomeFeaturedCourtAdapter().apply {
-            submitList(
-                listOf(
-                    HomeFeaturedCourt(
-                        name = getString(R.string.home_demo_court_name),
-                        address = getString(R.string.home_demo_court_address),
-                        price = "80.000",
-                        rating = getString(R.string.home_demo_rating),
-                        imageRes = R.drawable.court_photo_placeholder
-                    ),
-                    HomeFeaturedCourt(
-                        name = getString(R.string.home_demo_court_name_two),
-                        address = getString(R.string.home_demo_court_address_two),
-                        price = "90.000",
-                        rating = "4.7",
-                        imageRes = R.drawable.court_photo_placeholder
-                    )
+        val adapter = HomeFeaturedCourtAdapter()
+        featuredAdapter = adapter
+        binding.featuredCourts.adapter = adapter
+
+        FacilityRepository().getActiveFacilities()
+            .addOnSuccessListener { facilities ->
+                if (!isAdded || _binding == null || featuredAdapter !== adapter) return@addOnSuccessListener
+                adapter.submitList(
+                    facilities.sortedByDescending { it.ratingAvg }
+                        .take(6)
+                        .map { facility ->
+                            HomeFeaturedCourt(
+                                name = facility.name,
+                                address = facility.address,
+                                price = facility.minPrice?.let {
+                                    String.format(Locale("vi", "VN"), "%,.0f", it)
+                                } ?: "—",
+                                rating = String.format(
+                                    Locale("vi", "VN"), "%.1f (%d)",
+                                    facility.ratingAvg, facility.ratingCount
+                                ),
+                                imageUrl = facility.images.firstOrNull()
+                            )
+                        }
                 )
-            )
+            }
+            .addOnFailureListener { error ->
+                if (!isAdded || _binding == null || featuredAdapter !== adapter) return@addOnFailureListener
+                Log.w("HomeFragment", "Unable to load featured facilities", error)
+                adapter.submitList(emptyList())
+                Toast.makeText(requireContext(), "Không tải được danh sách sân nổi bật.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -149,6 +165,7 @@ class HomeFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        featuredAdapter = null
         _binding = null
     }
 

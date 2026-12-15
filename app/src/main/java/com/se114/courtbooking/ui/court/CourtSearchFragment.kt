@@ -4,7 +4,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.content.DialogInterface
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Bundle
@@ -54,7 +53,6 @@ class CourtSearchFragment : Fragment() {
     private val adapter = FacilityAdapter(::showFacility)
 
     private var facilities: List<Facility>? = null
-    private var usingDemoFacilities = false
     private var availableIds: Set<String>? = null
     private var resultsReady = false
     private var searchRequest = 0
@@ -118,7 +116,7 @@ class CourtSearchFragment : Fragment() {
             true
         }
         header.btnRetry.setOnClickListener {
-            if (facilities == null) loadFacilities() else checkDate()
+            loadFacilities()
         }
 
         loadFacilities()
@@ -128,12 +126,13 @@ class CourtSearchFragment : Fragment() {
         val searchHeader = header
         header.btnSearch.isEnabled = false
         header.btnDistrict.isEnabled = false
+        facilities = null
+        adapter.submitList(emptyList())
         showState(R.string.court_search_loading, loading = true)
         repository.getActiveFacilities()
             .addOnSuccessListener { catalog ->
                 if (_header === searchHeader) {
-                    usingDemoFacilities = catalog.isEmpty()
-                    facilities = if (usingDemoFacilities) getDemoFacilities() else catalog
+                    facilities = catalog
                     header.btnSearch.isEnabled = true
                     header.btnDistrict.isEnabled = true
                     checkDate()
@@ -142,11 +141,14 @@ class CourtSearchFragment : Fragment() {
             .addOnFailureListener { error ->
                 if (_header === searchHeader) {
                     Log.w(TAG, "Unable to read facilities", error)
-                    usingDemoFacilities = true
-                    facilities = getDemoFacilities()
-                    header.btnSearch.isEnabled = true
-                    header.btnDistrict.isEnabled = true
-                    checkDate()
+                    facilities = null
+                    header.btnSearch.isEnabled = false
+                    header.btnDistrict.isEnabled = false
+                    showState(
+                        R.string.court_search_error,
+                        R.string.court_search_error_hint,
+                        retry = true
+                    )
                 }
             }
     }
@@ -354,65 +356,11 @@ class CourtSearchFragment : Fragment() {
     }
 
     private fun showFacility(facility: Facility) {
-        val intent = Intent(requireContext(), FacilityBookingActivity::class.java).apply {
-            putExtra("FACILITY_ID", facility.id)
-            putExtra("FACILITY_NAME", facility.name)
-            putExtra("FACILITY_ADDRESS", facility.address)
-            putExtra("FACILITY_PRICE", facility.minPrice ?: 80000.0)
-
-            putExtra("FACILITY_RATING_AVG", facility.ratingAvg)
-            putExtra("FACILITY_RATING_COUNT", facility.ratingCount)
-            putExtra("FACILITY_DESCRIPTION", facility.description)
-            putExtra("FACILITY_OPEN_TIME", facility.openTime)
-            putExtra("FACILITY_CLOSE_TIME", facility.closeTime)
-
-            putStringArrayListExtra(
-                "FACILITY_IMAGES",
-                ArrayList(facility.images)
-            )
-            putStringArrayListExtra(
-                "FACILITY_AMENITIES",
-                ArrayList(facility.amenities)
-            )
-            putExtra(FacilityBookingActivity.EXTRA_USING_DEMO, usingDemoFacilities)
-        }
-
-        startActivity(intent)
+        startActivity(FacilityBookingActivity.createIntent(requireContext(), facility))
     }
 
     private fun notifyUser(@StringRes message: Int) {
         if (isAdded) Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun getDemoFacilities(): List<Facility> {
-        return listOf(
-            Facility(
-                id = "fac_1",
-                name = "Sân Cầu Lông Smash Court",
-                address = "123 Hoàng Văn Thụ, Phường 9, Phú Nhuận",
-                district = "Phú Nhuận",
-                openTime = "06:00",
-                closeTime = "22:00",
-                minPrice = 80000.0,
-                ratingAvg = 4.8,
-                ratingCount = 24,
-                amenities = listOf("Wifi", "Giữ xe", "Nước uống"),
-                description = "Sân cầu lông đạt chuẩn thi đấu, mặt thảm chất lượng cao, ánh sáng tốt chống chói."
-            ),
-            Facility(
-                id = "fac_2",
-                name = "CLB Cầu Lông Sân Ga",
-                address = "1 Nguyễn Du, Bến Nghé, Quận 1",
-                district = "Quận 1",
-                openTime = "05:30",
-                closeTime = "23:00",
-                minPrice = 90000.0,
-                ratingAvg = 4.6,
-                ratingCount = 18,
-                amenities = listOf("Máy lạnh", "Căn tin", "Tắm nóng lạnh"),
-                description = "Vị trí trung tâm thuận tiện di chuyển, có huấn luyện viên hỗ trợ."
-            )
-        )
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

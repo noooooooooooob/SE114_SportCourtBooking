@@ -14,7 +14,7 @@ internal data class HomeFeaturedCourt(
     val address: String,
     val price: String,
     val rating: String,
-    val imageRes: Int
+    val imageUrl: String?
 )
 
 internal class HomeFeaturedCourtAdapter :
@@ -80,7 +80,7 @@ internal class HomeFeaturedCourtAdapter :
                 court.price
             )
             Glide.with(binding.courtPhoto)
-                .load(court.imageRes)
+                .load(court.imageUrl ?: _root_ide_package_.com.se114.courtbooking.R.drawable.court_photo_placeholder)
                 .centerCrop()
                 .into(binding.courtPhoto)
         }

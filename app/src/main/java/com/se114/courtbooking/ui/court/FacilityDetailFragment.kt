@@ -1,8 +1,8 @@
 package com.se114.courtbooking.ui.court
 
-import android.graphics.Color
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -11,14 +11,17 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.ActivityFacilityDetailBinding
+import com.google.android.material.chip.Chip
 
 class FacilityDetailFragment : Fragment() {
 
@@ -35,17 +38,15 @@ class FacilityDetailFragment : Fragment() {
     private var ratingAvg: Double = 0.0
     private var ratingCount: Int = 0
     private var imageUrl: String? = null
-    private var usingDemo: Boolean = false
+    private var facilityImages: List<String> = emptyList()
+    private var facilityAmenities: List<String> = emptyList()
 
     private var isDescriptionExpanded = false
     private var isFavorite = false
+    private var isUpdatingFavorite = false
+    private var favoriteListener: ListenerRegistration? = null
 
-    private val courtImages = mutableListOf<Any>(
-        R.drawable.court_photo_placeholder,
-        R.drawable.court_photo_placeholder,
-        R.drawable.court_photo_placeholder,
-        R.drawable.court_photo_placeholder
-    )
+    private var courtImages: List<Any> = List(4) { R.drawable.court_photo_placeholder }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,12 +61,13 @@ class FacilityDetailFragment : Fragment() {
             ratingAvg = it.getDouble(ARG_RATING_AVG, 0.0)
             ratingCount = it.getInt(ARG_RATING_COUNT, 0)
             imageUrl = it.getString(ARG_IMAGE_URL)
-            usingDemo = it.getBoolean(ARG_USING_DEMO, false)
+            facilityImages = it.getStringArrayList(ARG_IMAGES).orEmpty().filter(String::isNotBlank)
+            facilityAmenities = it.getStringArrayList(ARG_AMENITIES).orEmpty().filter(String::isNotBlank)
         }
-        val remoteUrl = imageUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }
-        if (remoteUrl != null) {
-            courtImages[0] = remoteUrl
+        val validImages = facilityImages.ifEmpty {
+            listOfNotNull(imageUrl?.takeIf { it.startsWith("https://", ignoreCase = true) })
         }
+        courtImages = validImages.ifEmpty { List(4) { R.drawable.court_photo_placeholder } }
     }
 
     override fun onCreateView(
@@ -79,8 +81,8 @@ class FacilityDetailFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         setupBannerSlider()
         bindData()
-        loadFavoriteState()
         setupListeners()
+        observeFavoriteState()
     }
 
     private fun setupBannerSlider() {
@@ -139,28 +141,27 @@ class FacilityDetailFragment : Fragment() {
         if (description.isNotBlank()) {
             binding.tvDescription.text = description
         }
-    }
 
-    private fun loadFavoriteState() {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        val id = facilityId
-        if (uid == null || id.isNullOrBlank() || usingDemo) {
-            renderFavoriteIcon()
-            return
+        binding.chipAmenities.removeAllViews()
+        facilityAmenities.forEach { amenity ->
+            binding.chipAmenities.addView(Chip(requireContext()).apply {
+                text = amenity
+                isCheckable = false
+                isClickable = false
+            })
         }
-        FirebaseFirestore.getInstance().collection("users").document(uid).get()
-            .addOnSuccessListener { doc ->
-                if (!isAdded || _binding == null) return@addOnSuccessListener
-                val favs = FavoriteFacilities.ids(doc)
-                isFavorite = id in favs
-                renderFavoriteIcon()
-            }
+        binding.chipAmenities.visibility = if (facilityAmenities.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun renderFavoriteIcon() {
-        val color = if (isFavorite) Color.parseColor("#EF4444") else Color.parseColor("#1F2937")
-        binding.btnFavorite.setColorFilter(color)
-        binding.btnFavorite.contentDescription = getString(
+        val button = _binding?.btnFavorite ?: return
+        val context = context ?: return
+        button.setImageResource(if (isFavorite) R.drawable.ic_profile_heart else R.drawable.ic_heart)
+        button.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(
+            context,
+            if (isFavorite) R.color.court_accent else R.color.home_ink
+        ))
+        button.contentDescription = getString(
             if (isFavorite) R.string.favorite_remove_accessibility else R.string.favorite_add_accessibility
         )
     }
@@ -175,25 +176,31 @@ class FacilityDetailFragment : Fragment() {
                 Toast.makeText(requireContext(), R.string.favorite_login_required, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            if (id.isNullOrBlank() || usingDemo) {
+            if (id.isNullOrBlank()) {
                 Toast.makeText(requireContext(), R.string.favorite_facility_missing, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
-            val nextFavorite = !isFavorite
-            val task = if (nextFavorite) FavoriteFacilities.save(uid, id) else FavoriteFacilities.remove(uid, id)
-            task.addOnSuccessListener {
-                if (!isAdded || _binding == null) return@addOnSuccessListener
-                isFavorite = nextFavorite
-                renderFavoriteIcon()
-                Toast.makeText(
-                    requireContext(),
-                    if (nextFavorite) R.string.profile_favorite_saved else R.string.profile_favorite_removed,
-                    Toast.LENGTH_SHORT
-                ).show()
-            }.addOnFailureListener {
-                if (!isAdded) return@addOnFailureListener
-                Toast.makeText(requireContext(), R.string.favorite_update_error, Toast.LENGTH_SHORT).show()
+            if (isUpdatingFavorite) return@setOnClickListener
+            val shouldSave = !isFavorite
+            isUpdatingFavorite = true
+            binding.btnFavorite.isEnabled = false
+            val task = if (shouldSave) FavoriteFacilities.save(uid, id) else FavoriteFacilities.remove(uid, id)
+            task.addOnCompleteListener { result ->
+                if (_binding == null) return@addOnCompleteListener
+                isUpdatingFavorite = false
+                binding.btnFavorite.isEnabled = true
+                if (result.isSuccessful) {
+                    isFavorite = shouldSave
+                    renderFavoriteIcon()
+                    Toast.makeText(
+                        requireContext(),
+                        if (shouldSave) R.string.profile_favorite_saved else R.string.profile_favorite_removed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    Toast.makeText(requireContext(), R.string.favorite_update_error, Toast.LENGTH_SHORT).show()
+                }
             }
         }
 
@@ -242,8 +249,36 @@ class FacilityDetailFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        favoriteListener?.remove()
+        favoriteListener = null
         super.onDestroyView()
         _binding = null
+    }
+
+    private fun observeFavoriteState() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        val id = facilityId?.takeIf { it.isNotBlank() }
+        if (uid == null || id == null) {
+            isFavorite = false
+            renderFavoriteIcon()
+            return
+        }
+        favoriteListener = FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(uid)
+            .addSnapshotListener { snapshot, error ->
+                if (_binding == null) return@addSnapshotListener
+                if (error != null || snapshot?.exists() != true) {
+                    isFavorite = false
+                    renderFavoriteIcon()
+                    return@addSnapshotListener
+                }
+                val ids = (snapshot.get(FavoriteFacilities.FIELD) as? List<*>)
+                    ?.filterIsInstance<String>()
+                    .orEmpty()
+                isFavorite = id in ids
+                renderFavoriteIcon()
+            }
     }
 
     companion object {
@@ -257,7 +292,8 @@ class FacilityDetailFragment : Fragment() {
         private const val ARG_RATING_AVG = "RATING_AVG"
         private const val ARG_RATING_COUNT = "RATING_COUNT"
         private const val ARG_IMAGE_URL = "IMAGE_URL"
-        private const val ARG_USING_DEMO = "USING_DEMO"
+        private const val ARG_IMAGES = "FACILITY_IMAGES"
+        private const val ARG_AMENITIES = "FACILITY_AMENITIES"
 
         fun newInstance(
             facilityId: String?,
@@ -270,7 +306,8 @@ class FacilityDetailFragment : Fragment() {
             ratingAvg: Double = 0.0,
             ratingCount: Int = 0,
             imageUrl: String? = null,
-            usingDemo: Boolean = false
+            images: List<String> = emptyList(),
+            amenities: List<String> = emptyList()
         ): FacilityDetailFragment {
             return FacilityDetailFragment().apply {
                 arguments = Bundle().apply {
@@ -284,7 +321,8 @@ class FacilityDetailFragment : Fragment() {
                     putDouble(ARG_RATING_AVG, ratingAvg)
                     putInt(ARG_RATING_COUNT, ratingCount)
                     putString(ARG_IMAGE_URL, imageUrl)
-                    putBoolean(ARG_USING_DEMO, usingDemo)
+                    putStringArrayList(ARG_IMAGES, ArrayList(images))
+                    putStringArrayList(ARG_AMENITIES, ArrayList(amenities))
                 }
             }
         }

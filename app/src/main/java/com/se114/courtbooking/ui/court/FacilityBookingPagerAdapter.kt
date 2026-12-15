@@ -15,8 +15,8 @@ class FacilityBookingPagerAdapter(
     private val description: String,
     private val ratingAvg: Double,
     private val ratingCount: Int,
-    private val imageUrl: String?,
-    private val usingDemo: Boolean
+    private val images: List<String>,
+    private val amenities: List<String>
 ) : FragmentStateAdapter(activity) {
 
     override fun getItemCount(): Int = 3
@@ -33,8 +33,8 @@ class FacilityBookingPagerAdapter(
                 description = description,
                 ratingAvg = ratingAvg,
                 ratingCount = ratingCount,
-                imageUrl = imageUrl,
-                usingDemo = usingDemo
+                images = images,
+                amenities = amenities
             )
             1 -> SingleBookingFragment.newInstance(
                 facilityId = facilityId,
@@ -52,19 +52,7 @@ class FacilityBookingPagerAdapter(
                 openTime = openTime,
                 closeTime = closeTime
             )
-            else -> FacilityDetailFragment.newInstance(
-                facilityId = facilityId,
-                name = facilityName,
-                address = facilityAddress,
-                price = facilityPrice,
-                openTime = openTime,
-                closeTime = closeTime,
-                description = description,
-                ratingAvg = ratingAvg,
-                ratingCount = ratingCount,
-                imageUrl = imageUrl,
-                usingDemo = usingDemo
-            )
+            else -> throw IndexOutOfBoundsException("Invalid page position: $position")
         }
     }
 }
