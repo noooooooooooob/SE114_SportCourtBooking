@@ -1,5 +1,7 @@
 package com.se114.courtbooking.ui.court
 
+import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -7,14 +9,19 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.firebase.auth.FirebaseAuth
+import com.se114.courtbooking.data.model.Court
+import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivitySingleBookingBinding
 import com.se114.courtbooking.databinding.DialogDateFilterBinding
 import com.se114.courtbooking.databinding.ItemBookingDateBinding
 import com.se114.courtbooking.databinding.ItemTimeSlotBinding
+import com.se114.courtbooking.ui.auth.LoginActivity
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -24,29 +31,41 @@ class SingleBookingFragment : Fragment() {
     private var _binding: ActivitySingleBookingBinding? = null
     private val binding get() = _binding!!
 
-    private var facilityId: String? = null
+    private val repository by lazy { BookingRepository() }
+    private val auth by lazy { FirebaseAuth.getInstance() }
+
+    private var facilityId: String = "demo"
     private var facilityName: String = "SmashBadminton Center"
     private var facilityAddress: String = "123 Nguyễn Văn A, Quận 1"
     private var pricePerHour: Double = 80000.0
+    private var openTime: String = "06:00"
+    private var closeTime: String = "22:00"
 
     private val selectedDateCal = Calendar.getInstance()
     private val dateList = mutableListOf<Calendar>()
     private var selectedDateIndex = 0
 
+    // Danh sách sân con từ Firestore
+    private var courts = listOf<Court>()
+    private var selectedCourt: Court? = null
+    private var availabilityRequestId = 0
+
     // Trạng thái bộ lọc ngày
-    private val filterDaysOfWeek = mutableSetOf<Int>() // Rỗng = tất cả các thứ
-    private var filterDayOfMonth: Int? = null          // null = tất cả ngày
-    private var filterMonth: Int? = null               // null = tất cả tháng (0..11)
-    private var filterYear: Int? = null                // null = tất cả năm
+    private val filterDaysOfWeek = mutableSetOf<Int>()
+    private var filterDayOfMonth: Int? = null
+    private var filterMonth: Int? = null
+    private var filterYear: Int? = null
 
     data class TimeSlot(
         val index: Int,
         val startTime: String,
         val endTime: String,
-        val isBooked: Boolean = false,
+        var isBooked: Boolean = false,
+        var isPast: Boolean = false,
         var isSelected: Boolean = false
     ) {
         val label: String get() = "$startTime - $endTime"
+        val isDisabled: Boolean get() = isBooked || isPast
     }
 
     private val allSlots = mutableListOf<TimeSlot>()
@@ -55,13 +74,25 @@ class SingleBookingFragment : Fragment() {
     private lateinit var dateAdapter: DateAdapter
     private lateinit var slotAdapter: SlotAdapter
 
+    private val paymentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            requireActivity().finish()
+        } else {
+            loadSlotAvailability()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         arguments?.let {
-            facilityId = it.getString(ARG_FACILITY_ID)
+            facilityId = it.getString(ARG_FACILITY_ID).orEmpty().ifBlank { "demo" }
             facilityName = it.getString(ARG_FACILITY_NAME) ?: facilityName
             facilityAddress = it.getString(ARG_FACILITY_ADDRESS) ?: facilityAddress
             pricePerHour = it.getDouble(ARG_FACILITY_PRICE, 80000.0)
+            openTime = it.getString(ARG_OPEN_TIME).orEmpty().ifBlank { "06:00" }
+            closeTime = it.getString(ARG_CLOSE_TIME).orEmpty().ifBlank { "22:00" }
         }
     }
 
@@ -75,8 +106,9 @@ class SingleBookingFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupHeader()
-        setupDateStrip()
         setupTimeSlots()
+        setupDateStrip()
+        loadCourts()
         setupListeners()
         updateSummary()
     }
@@ -85,6 +117,19 @@ class SingleBookingFragment : Fragment() {
         binding.tvCourtName.text = facilityName
         binding.tvCourtAddress.text = facilityAddress
         binding.tvCourtPrice.text = "%,.0fđ/giờ".format(pricePerHour)
+    }
+
+    private fun loadCourts() {
+        courts = BookingRepository.defaultCourts(facilityId)
+        selectedCourt = courts.firstOrNull()
+        loadSlotAvailability()
+
+        repository.getActiveCourts(facilityId).addOnSuccessListener { loaded ->
+            if (!isAdded || _binding == null) return@addOnSuccessListener
+            courts = loaded
+            selectedCourt = courts.firstOrNull()
+            loadSlotAvailability()
+        }
     }
 
     private fun setupDateStrip() {
@@ -107,7 +152,7 @@ class SingleBookingFragment : Fragment() {
         val endCal = (today.clone() as Calendar)
 
         val hasAnyFilter = filterDaysOfWeek.isNotEmpty() ||
-                filterDayOfMonth != null || filterMonth != null || filterYear != null
+            filterDayOfMonth != null || filterMonth != null || filterYear != null
 
         when {
             filterYear != null && filterMonth != null -> {
@@ -129,15 +174,12 @@ class SingleBookingFragment : Fragment() {
                 endCal.set(Calendar.DAY_OF_MONTH, endCal.getActualMaximum(Calendar.DAY_OF_MONTH))
             }
             !hasAnyFilter -> {
-                // Mặc định hiện 14 ngày tới
                 endCal.add(Calendar.DAY_OF_YEAR, 13)
             }
             filterDayOfMonth != null -> {
-                // Lọc theo ngày cụ thể trong 12 tháng tới
                 endCal.add(Calendar.YEAR, 1)
             }
             else -> {
-                // Chỉ lọc theo Thứ (ví dụ Chủ nhật) -> quét 60 ngày tới
                 endCal.add(Calendar.DAY_OF_YEAR, 60)
             }
         }
@@ -167,6 +209,8 @@ class SingleBookingFragment : Fragment() {
         dateAdapter.notifyDataSetChanged()
         binding.rvDates.scrollToPosition(0)
         updateFilterButtonLabel()
+        clearSlotSelection()
+        loadSlotAvailability()
         updateSummary()
         return true
     }
@@ -210,7 +254,6 @@ class SingleBookingFragment : Fragment() {
             Calendar.SUNDAY to dlg.chipCN
         )
 
-        // Khôi phục trạng thái chip Thứ
         dlg.chipAllDays.isChecked = filterDaysOfWeek.isEmpty()
         dayChips.forEach { (dow, chip) -> chip.isChecked = dow in filterDaysOfWeek }
 
@@ -238,17 +281,14 @@ class SingleBookingFragment : Fragment() {
             }
         }
 
-        // Spinner Ngày (0 = Tất cả, 1..31)
         val dayLabels = listOf("Tất cả") + (1..31).map { "%02d".format(it) }
         dlg.spinnerDay.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, dayLabels)
         dlg.spinnerDay.setSelection(filterDayOfMonth ?: 0)
 
-        // Spinner Tháng (0 = Tất cả, 1..12)
         val monthLabels = listOf("Tất cả") + (1..12).map { "Tháng $it" }
         dlg.spinnerMonth.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, monthLabels)
         dlg.spinnerMonth.setSelection(filterMonth?.plus(1) ?: 0)
 
-        // Spinner Năm (0 = Tất cả, năm hiện tại, năm sau)
         val currentYear = Calendar.getInstance().get(Calendar.YEAR)
         val years = listOf(currentYear, currentYear + 1)
         val yearLabels = listOf("Tất cả") + years.map { it.toString() }
@@ -283,7 +323,6 @@ class SingleBookingFragment : Fragment() {
                 val yearPos = dlg.spinnerYear.selectedItemPosition
                 filterYear = if (yearPos == 0) null else years[yearPos - 1]
 
-                // Nếu bộ lọc không có ngày nào khớp thì giữ nguyên bộ lọc cũ
                 if (!rebuildDateList(showEmptyToast = true)) {
                     filterDaysOfWeek.clear()
                     filterDaysOfWeek.addAll(oldDays)
@@ -297,26 +336,75 @@ class SingleBookingFragment : Fragment() {
 
     private fun setupTimeSlots() {
         allSlots.clear()
-        var startHour = 6
-        var startMin = 0
+        val openMin = BookingRepository.timeToMinutes(openTime) ?: (6 * 60)
+        val closeMin = BookingRepository.timeToMinutes(closeTime) ?: (22 * 60)
+        val firstSlot = ((openMin + 29) / 30) * 30
+
+        var cursor = firstSlot
         var idx = 0
-        while (startHour < 22) {
-            val endMin = if (startMin == 0) 30 else 0
-            val endHour = if (startMin == 30) startHour + 1 else startHour
-
-            val startStr = "%02d:%02d".format(startHour, startMin)
-            val endStr = "%02d:%02d".format(endHour, endMin)
-            val booked = (startStr == "12:30")
-
-            allSlots.add(TimeSlot(idx, startStr, endStr, isBooked = booked))
+        while (cursor + 30 <= closeMin) {
+            val startStr = "%02d:%02d".format(cursor / 60, cursor % 60)
+            val endTotal = cursor + 30
+            val endStr = "%02d:%02d".format(endTotal / 60, endTotal % 60)
+            allSlots.add(TimeSlot(idx, startStr, endStr))
             idx++
-            startHour = endHour
-            startMin = endMin
+            cursor += 30
         }
 
         slotAdapter = SlotAdapter()
         binding.rvTimeSlots.layoutManager = GridLayoutManager(requireContext(), 3)
         binding.rvTimeSlots.adapter = slotAdapter
+    }
+
+    private fun loadSlotAvailability() {
+        val courtId = selectedCourt?.id ?: return
+        val dateIso = selectedDateIso()
+        val requestId = ++availabilityRequestId
+
+        applyPastSlotState(dateIso)
+        repository.getOccupiedSlotsForDate(courtId, dateIso)
+            .addOnSuccessListener { occupied ->
+                if (!isAdded || _binding == null || requestId != availabilityRequestId) return@addOnSuccessListener
+                allSlots.forEach { slot ->
+                    slot.isBooked = slot.startTime in occupied
+                    if (slot.isDisabled && slot.isSelected) {
+                        slot.isSelected = false
+                        selectedSlotIndices.remove(slot.index)
+                    }
+                }
+                slotAdapter.notifyDataSetChanged()
+                updateSummary()
+            }
+            .addOnFailureListener {
+                if (!isAdded || _binding == null || requestId != availabilityRequestId) return@addOnFailureListener
+                allSlots.forEach { it.isBooked = false }
+                slotAdapter.notifyDataSetChanged()
+                updateSummary()
+            }
+    }
+
+    private fun applyPastSlotState(dateIso: String) {
+        val now = Calendar.getInstance()
+        val todayIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now.time)
+        val isToday = (dateIso == todayIso)
+        val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+
+        allSlots.forEach { slot ->
+            val slotMin = BookingRepository.timeToMinutes(slot.startTime) ?: 0
+            slot.isPast = isToday && slotMin <= nowMinutes
+            slot.isBooked = false
+            if (slot.isDisabled && slot.isSelected) {
+                slot.isSelected = false
+                selectedSlotIndices.remove(slot.index)
+            }
+        }
+        slotAdapter.notifyDataSetChanged()
+    }
+
+    private fun clearSlotSelection() {
+        selectedSlotIndices.clear()
+        allSlots.forEach { it.isSelected = false }
+        if (::slotAdapter.isInitialized) slotAdapter.notifyDataSetChanged()
     }
 
     private fun onSlotClicked(position: Int) {
@@ -326,26 +414,53 @@ class SingleBookingFragment : Fragment() {
             Toast.makeText(requireContext(), "Khung giờ này đã có người đặt!", Toast.LENGTH_SHORT).show()
             return
         }
+        if (slot.isPast) {
+            Toast.makeText(requireContext(), "Khung giờ này đã qua!", Toast.LENGTH_SHORT).show()
+            return
+        }
 
-        if (selectedSlotIndices.contains(position)) {
-            selectedSlotIndices.remove(position)
-            slot.isSelected = false
+        if (selectedSlotIndices.isEmpty()) {
+            selectedSlotIndices.add(position)
+            slot.isSelected = true
         } else {
-            if (selectedSlotIndices.isNotEmpty()) {
-                val min = selectedSlotIndices.first()
-                val max = selectedSlotIndices.last()
-                if (position == min - 1 || position == max + 1) {
-                    selectedSlotIndices.add(position)
-                    slot.isSelected = true
+            val min = selectedSlotIndices.first()
+            val max = selectedSlotIndices.last()
+            if (position in selectedSlotIndices) {
+                when {
+                    min == max -> clearSlotSelection()
+                    position == min -> {
+                        selectedSlotIndices.remove(min)
+                        allSlots[min].isSelected = false
+                    }
+                    position == max -> {
+                        selectedSlotIndices.remove(max)
+                        allSlots[max].isSelected = false
+                    }
+                    else -> {
+                        clearSlotSelection()
+                        selectedSlotIndices.add(position)
+                        slot.isSelected = true
+                    }
+                }
+            } else {
+                val newMin = minOf(min, position)
+                val newMax = maxOf(max, position)
+                val allFree = (newMin..newMax).all { !allSlots[it].isDisabled }
+                if (allFree) {
+                    for (i in newMin..newMax) {
+                        selectedSlotIndices.add(i)
+                        allSlots[i].isSelected = true
+                    }
                 } else {
-                    selectedSlotIndices.forEach { allSlots[it].isSelected = false }
-                    selectedSlotIndices.clear()
+                    Toast.makeText(
+                        requireContext(),
+                        "Khoảng giờ bị ngắt bởi ô đã đặt, đã chọn lại từ khung này.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    clearSlotSelection()
                     selectedSlotIndices.add(position)
                     slot.isSelected = true
                 }
-            } else {
-                selectedSlotIndices.add(position)
-                slot.isSelected = true
             }
         }
         slotAdapter.notifyDataSetChanged()
@@ -380,17 +495,50 @@ class SingleBookingFragment : Fragment() {
         }
     }
 
+    private fun selectedDateIso(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(selectedDateCal.time)
+
     private fun setupListeners() {
         binding.btnSelectOtherDate.setOnClickListener {
             showDateFilterDialog()
         }
 
         binding.btnContinue.setOnClickListener {
+            val court = selectedCourt
+            if (court == null) {
+                Toast.makeText(requireContext(), "Vui lòng chọn sân!", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             if (selectedSlotIndices.isEmpty()) {
                 Toast.makeText(requireContext(), "Vui lòng chọn khung giờ đặt sân!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            Toast.makeText(requireContext(), "Chuyển sang bước thanh toán/xác nhận!", Toast.LENGTH_SHORT).show()
+            if (auth.currentUser == null) {
+                Toast.makeText(requireContext(), "Vui lòng đăng nhập để tiếp tục đặt sân!", Toast.LENGTH_SHORT).show()
+                startActivity(Intent(requireContext(), LoginActivity::class.java))
+                return@setOnClickListener
+            }
+
+            val firstSlot = allSlots[selectedSlotIndices.first()]
+            val lastSlot = allSlots[selectedSlotIndices.last()]
+            val durationHours = selectedSlotIndices.size * 0.5
+            val totalPrice = durationHours * pricePerHour
+
+            val payIntent = BookingPaymentActivity.createSingleIntent(
+                context = requireContext(),
+                facilityId = facilityId,
+                facilityName = facilityName,
+                facilityAddress = facilityAddress,
+                courtId = court.id,
+                courtName = court.name,
+                bookingDateIso = selectedDateIso(),
+                startTime = firstSlot.startTime,
+                endTime = lastSlot.endTime,
+                durationHours = durationHours,
+                courtPrice = pricePerHour,
+                totalAmount = totalPrice
+            )
+            paymentLauncher.launch(payIntent)
         }
     }
 
@@ -433,6 +581,8 @@ class SingleBookingFragment : Fragment() {
                 selectedDateCal.time = dateList[pos].time
                 notifyItemChanged(prev)
                 notifyItemChanged(selectedDateIndex)
+                clearSlotSelection()
+                loadSlotAvailability()
                 updateSummary()
             }
         }
@@ -453,7 +603,7 @@ class SingleBookingFragment : Fragment() {
             holder.b.tvSlotTime.text = slot.label
 
             when {
-                slot.isBooked -> {
+                slot.isDisabled -> {
                     holder.b.cardSlot.setCardBackgroundColor(Color.parseColor("#F3F4F6"))
                     holder.b.cardSlot.strokeColor = Color.parseColor("#E5E7EB")
                     holder.b.tvSlotTime.setTextColor(Color.parseColor("#9CA3AF"))
@@ -488,12 +638,16 @@ class SingleBookingFragment : Fragment() {
         private const val ARG_FACILITY_NAME = "FACILITY_NAME"
         private const val ARG_FACILITY_ADDRESS = "FACILITY_ADDRESS"
         private const val ARG_FACILITY_PRICE = "FACILITY_PRICE"
+        private const val ARG_OPEN_TIME = "OPEN_TIME"
+        private const val ARG_CLOSE_TIME = "CLOSE_TIME"
 
         fun newInstance(
             facilityId: String?,
             name: String,
             address: String,
-            price: Double
+            price: Double,
+            openTime: String = "06:00",
+            closeTime: String = "22:00"
         ): SingleBookingFragment {
             return SingleBookingFragment().apply {
                 arguments = Bundle().apply {
@@ -501,6 +655,8 @@ class SingleBookingFragment : Fragment() {
                     putString(ARG_FACILITY_NAME, name)
                     putString(ARG_FACILITY_ADDRESS, address)
                     putDouble(ARG_FACILITY_PRICE, price)
+                    putString(ARG_OPEN_TIME, openTime)
+                    putString(ARG_CLOSE_TIME, closeTime)
                 }
             }
         }

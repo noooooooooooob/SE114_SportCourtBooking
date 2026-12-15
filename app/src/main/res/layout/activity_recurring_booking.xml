@@ -188,18 +188,6 @@
                 android:layout_marginTop="10dp"
                 android:nestedScrollingEnabled="false" />
 
-            <!-- Nút xem thêm khung giờ -->
-            <TextView
-                android:id="@+id/btnToggleMoreSlots"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
-                android:text="∨ Xem thêm khung giờ"
-                android:textColor="#00B578"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
             <!-- Mục 3: Thời gian áp dụng -->
             <LinearLayout
                 android:layout_width="match_parent"

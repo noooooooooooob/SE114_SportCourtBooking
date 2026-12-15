@@ -13,6 +13,8 @@ import androidx.core.view.updatePadding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
+import com.se114.courtbooking.data.model.RecurringBooking
+import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -82,6 +84,19 @@ class BookingDetailActivity : AppCompatActivity() {
         binding.tvTotalPrice.text = money(intent.getDoubleExtra(EXTRA_TOTAL_PRICE, 0.0))
 
         renderBookingType()
+        if (!isDemoBooking && !isRecurring &&
+            (status.equals(STATUS_CONFIRMED, true) || status.equals(STATUS_PENDING, true)) &&
+            BookingRepository.isSlotEnded(
+                binding.tvBookingDate.text.toString(),
+                binding.tvEndTime.text.toString()
+            )
+        ) {
+            status = STATUS_COMPLETED
+            if (bookingId.isNotBlank()) {
+                firestore.collection(COLLECTION_BOOKINGS).document(bookingId)
+                    .update("status", STATUS_COMPLETED)
+            }
+        }
         renderStatus()
     }
 
@@ -118,7 +133,138 @@ class BookingDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun showDefaultDateRange() {
+    private fun loadFacilityDetails() {
+        if (facilityId.isBlank()) return
+
+        val facilities = firestore.collection(COLLECTION_FACILITIES)
+        facilities.document(facilityId).get().addOnSuccessListener { document ->
+            if (document.exists()) {
+                bindFacility(document)
+            } else {
+                // Hỗ trợ ERD lưu id riêng thay vì dùng id đó làm document key.
+                facilities.whereEqualTo("id", facilityId).limit(1).get()
+                    .addOnSuccessListener { matches -> matches.documents.firstOrNull()?.let(::bindFacility) }
+            }
+        }
+    }
+
+    private fun loadRecurringDetails() {
+        val id = recurringBookingId?.takeIf(String::isNotBlank) ?: return
+
+        // Tìm bằng document key trước, rồi thử trường id để tương thích dữ liệu ERD hiện có.
+        resolveRecurringDocument(id, ::bindRecurringDetails) {
+            showDefaultDateRange(isPersisted = false, sourceMissing = true)
+        }
+    }
+
+    private fun resolveRecurringDocument(
+        id: String,
+        onFound: (DocumentSnapshot) -> Unit,
+        onMissing: () -> Unit
+    ) {
+        val collection = firestore.collection(COLLECTION_RECURRING_BOOKINGS)
+        collection.document(id).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    onFound(document)
+                } else {
+                    collection.whereEqualTo("id", id).limit(1).get()
+                        .addOnSuccessListener { result ->
+                            result.documents.firstOrNull()?.let(onFound) ?: onMissing()
+                        }
+                        .addOnFailureListener { onMissing() }
+                }
+            }
+            .addOnFailureListener { onMissing() }
+    }
+
+    private fun bindRecurringDetails(document: DocumentSnapshot) {
+        val recurring = document.toObject(RecurringBooking::class.java)
+        if (recurring == null) {
+            showDefaultDateRange(isPersisted = false, sourceMissing = true)
+            return
+        }
+        recurringDocumentRef = document.reference
+        status = recurring.status
+        if (recurring.facilityName.isNotBlank()) binding.tvFacilityName.text = recurring.facilityName
+        if (recurring.facilityId.isNotBlank() && facilityId.isBlank()) {
+            facilityId = recurring.facilityId
+            loadFacilityDetails()
+        }
+
+        val weekdayCodes = recurring.daysOfWeek.ifEmpty { weekdayCodesFromLabel() }
+        binding.tvWeekdays.text = weekdayCodes
+            .mapNotNull(::weekdayLabel)
+            .distinct()
+            .joinToString(" và ")
+            .ifBlank { getString(R.string.booking_detail_weekdays_missing) }
+        binding.tvStartTime.text = recurring.startTime.ifBlank { binding.tvStartTime.text }
+        binding.tvEndTime.text = recurring.endTime.ifBlank { binding.tvEndTime.text }
+        if (recurring.courtName.isNotBlank()) binding.tvCourtName.text = recurring.courtName
+
+        val duration = durationHours(binding.tvStartTime.text.toString(), binding.tvEndTime.text.toString())
+        binding.tvDuration.text = getString(R.string.booking_detail_hours, formatNumber(duration))
+        binding.tvTotalPrice.text = money(recurring.pricePerSession)
+        val hourlyRate = if (duration > 0.0) recurring.pricePerSession / duration else 0.0
+        binding.tvHourlyPrice.text = getString(R.string.booking_detail_price_per_session_hour, money(hourlyRate))
+
+        val generatedRange = resolveDateRange(recurring.startDate, recurring.endDate, weekdayCodes)
+        showDateRange(generatedRange.first, generatedRange.second, generatedRange.third)
+        if (generatedRange.third) {
+            // Tự bổ sung chu kỳ một tháng cho bản ghi thiếu ngày; giữ định dạng ISO trong Firestore.
+            document.reference.update(
+                mapOf("startDate" to generatedRange.first.toString(), "endDate" to generatedRange.second.toString())
+            ).addOnSuccessListener {
+                binding.tvDateRangeHint.setText(R.string.booking_detail_date_range_saved_hint)
+            }
+        }
+        if (!isDemoBooking &&
+            (status.equals(STATUS_CONFIRMED, true) || status.equals(STATUS_PENDING, true)) &&
+            BookingRepository.isSlotEnded(
+                generatedRange.second.toString(),
+                binding.tvEndTime.text.toString()
+            )
+        ) {
+            status = STATUS_COMPLETED
+            document.reference.update("status", STATUS_COMPLETED)
+            if (bookingId.isNotBlank()) {
+                firestore.collection(COLLECTION_BOOKINGS).document(bookingId)
+                    .update("status", STATUS_COMPLETED)
+            }
+        }
+        renderStatus()
+    }
+
+    private fun bindFacility(document: DocumentSnapshot) {
+        document.getString("address")?.takeIf(String::isNotBlank)?.let {
+            binding.tvFacilityAddress.text = it
+        }
+        val imageUrl = (document.get("images") as? List<*>)
+            ?.filterIsInstance<String>()
+            ?.firstOrNull { it.startsWith("https://", ignoreCase = true) }
+        if (imageUrl != null) {
+            Glide.with(this)
+                .load(imageUrl)
+                .placeholder(R.drawable.court_photo_placeholder)
+                .error(R.drawable.court_photo_placeholder)
+                .into(binding.ivFacilityImage)
+        }
+    }
+
+    private fun resolveDateRange(
+        startValue: String,
+        endValue: String,
+        weekdayCodes: List<String>
+    ): Triple<LocalDate, LocalDate, Boolean> {
+        val generated = defaultDateRange(weekdayCodes)
+        val start = parseDate(startValue) ?: generated.first
+        val end = parseDate(endValue)?.takeIf { !it.isBefore(start) }
+            ?: start.plusMonths(1).minusDays(1)
+        val needsPersistence = parseDate(startValue) == null || parseDate(endValue) == null
+        return Triple(start, end, needsPersistence)
+    }
+
+    private fun showDefaultDateRange(isPersisted: Boolean, sourceMissing: Boolean = false) {
         val codes = weekdayCodesFromLabel()
         val (start, end) = defaultDateRange(codes)
         binding.tvWeekdays.text = codes.mapNotNull(::weekdayLabel).joinToString(" và ")
