@@ -104,7 +104,6 @@ class CourtSearchFragment : Fragment() {
         }
 
         savedInstanceState?.let(::restoreSearch)
-        header.etCourtName.setText(savedInstanceState?.getString("draftKeyword") ?: keyword)
         updateControls()
 
         // Gắn sự kiện các nút lọc & tìm kiếm
@@ -122,28 +121,11 @@ class CourtSearchFragment : Fragment() {
             if (facilities == null) loadFacilities() else checkDate()
         }
 
-        parentFragmentManager.setFragmentResultListener(HOME_SEARCH_REQUEST, viewLifecycleOwner) { _, filters ->
-            keyword = filters.getString(SEARCH_KEYWORD).orEmpty()
-            district = filters.getString(SEARCH_DISTRICT)
-            date = filters.getString(SEARCH_DATE)?.let(LocalDate::parse)
-            sort = if (filters.getBoolean(SEARCH_SORT_BY_RATING)) FacilitySort.RATING else FacilitySort.NAME
-            maxPrice = null
-            minRating = 0.0
-            locationRequest?.cancel()
-            locationRequest = null
-            location = null
-
-            header.etCourtName.setText(keyword)
-            updateControls()
-            results.scrollToPosition(0)
-            applySearch()
-        }
         loadFacilities()
     }
 
     private fun loadFacilities() {
         val searchHeader = header
-        facilities = null
         header.btnSearch.isEnabled = false
         header.btnDistrict.isEnabled = false
         showState(R.string.court_search_loading, loading = true)
@@ -176,7 +158,7 @@ class CourtSearchFragment : Fragment() {
         keyword = header.etCourtName.text.toString().trim()
         appliedDistrict = district
         appliedDate = date
-        if (facilities != null) checkDate()
+        checkDate()
     }
 
     private fun checkDate() {
@@ -475,20 +457,15 @@ class CourtSearchFragment : Fragment() {
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
     }
 
-    companion object {
-        internal const val HOME_SEARCH_REQUEST = "home_court_search"
-        internal const val SEARCH_KEYWORD = "keyword"
-        internal const val SEARCH_DISTRICT = "district"
-        internal const val SEARCH_DATE = "date"
-        internal const val SEARCH_SORT_BY_RATING = "sort_by_rating"
-        private const val TAG = "CourtSearch"
-        private val vietnamZone: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
-        private val dateLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", vietnameseLocale)
-        private val fullDateLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", vietnameseLocale)
-        private val sortLabels = intArrayOf(
+    private companion object {
+        const val TAG = "CourtSearch"
+        val vietnamZone: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
+        val dateLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", vietnameseLocale)
+        val fullDateLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", vietnameseLocale)
+        val sortLabels = intArrayOf(
             R.string.court_search_sort_name, R.string.court_search_sort_distance,
             R.string.court_search_sort_price, R.string.court_search_sort_rating
         )
-        private val ratingChoices = listOf(0.0, 3.0, 4.0, 4.5)
+        val ratingChoices = listOf(0.0, 3.0, 4.0, 4.5)
     }
 }

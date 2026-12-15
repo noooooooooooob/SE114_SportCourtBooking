@@ -3,20 +3,22 @@ package com.se114.courtbooking.ui.home
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
-import com.se114.courtbooking.R
-import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.ItemHomeFeaturedCourtBinding
-import com.se114.courtbooking.ui.court.oneDecimal
-import com.se114.courtbooking.ui.court.priceText
 
-internal class HomeFeaturedCourtAdapter(
-    private val onFacilityClicked: (Facility) -> Unit
-) : ListAdapter<Facility, HomeFeaturedCourtAdapter.CourtHolder>(Diff) {
+internal data class HomeFeaturedCourt(
+    val name: String,
+    val address: String,
+    val price: String,
+    val rating: String,
+    val imageRes: Int
+)
+
+internal class HomeFeaturedCourtAdapter :
+    androidx.recyclerview.widget.ListAdapter<HomeFeaturedCourt, HomeFeaturedCourtAdapter.CourtHolder>(Diff) {
 
     private var adaptiveCardWidthPx = 0
     private val widthListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
@@ -34,15 +36,16 @@ internal class HomeFeaturedCourtAdapter(
         super.onDetachedFromRecyclerView(recyclerView)
     }
 
+    /** Uses the screen-width card size and leaves a small next-card peek in the carousel. */
     private fun resizeCards(recyclerView: RecyclerView) {
-        val availableWidth = recyclerView.width - recyclerView.paddingStart - recyclerView.paddingEnd
-        if (availableWidth <= 0) return
-        val maxWidth = recyclerView.resources.getDimensionPixelSize(R.dimen.home_dp_344)
-        val nextWidth = minOf(maxWidth, availableWidth)
+        val maxWidth = recyclerView.resources.getDimensionPixelSize(_root_ide_package_.com.se114.courtbooking.R.dimen.home_dp_320)
+        // The adaptive spacing scales with the card dimensions selected for this screen width.
+        val trailingSpace = recyclerView.resources.getDimensionPixelSize(_root_ide_package_.com.se114.courtbooking.R.dimen.home_dp_22)
+        val nextWidth = minOf(maxWidth, recyclerView.width - trailingSpace).coerceAtLeast(1)
         if (adaptiveCardWidthPx == nextWidth) return
 
         adaptiveCardWidthPx = nextWidth
-        notifyItemRangeChanged(0, itemCount, WIDTH_CHANGED)
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CourtHolder {
@@ -57,52 +60,37 @@ internal class HomeFeaturedCourtAdapter(
         holder.bind(getItem(position))
     }
 
-    override fun onBindViewHolder(holder: CourtHolder, position: Int, payloads: MutableList<Any>) {
-        if (payloads.isEmpty()) onBindViewHolder(holder, position)
-        else holder.setCardWidth(adaptiveCardWidthPx)
-    }
-
-    inner class CourtHolder(private val binding: ItemHomeFeaturedCourtBinding) :
+    class CourtHolder(private val binding: ItemHomeFeaturedCourtBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
         fun setCardWidth(widthPx: Int) {
             if (widthPx > 0 && binding.root.layoutParams.width != widthPx) {
-                binding.root.updateLayoutParams { width = widthPx }
+                binding.root.layoutParams = binding.root.layoutParams.apply {
+                    width = widthPx
+                }
             }
         }
 
-        fun bind(facility: Facility) {
-            val context = binding.root.context
-            binding.courtName.text = facility.name
-            binding.courtAddress.text = facility.address
-            binding.courtPrice.text = context.priceText(facility.minPrice)
-            if (facility.ratingAvg > 0) {
-                val rating = oneDecimal(facility.ratingAvg)
-                binding.courtRating.text = rating
-                binding.courtRating.contentDescription = context.getString(R.string.home_rating_label, rating)
-            } else {
-                binding.courtRating.setText(R.string.court_search_no_ratings)
-                binding.courtRating.contentDescription = null
-            }
-            binding.root.setOnClickListener { onFacilityClicked(facility) }
-
-            val imageUrl = facility.images.firstOrNull { it.startsWith("https://", ignoreCase = true) }
+        fun bind(court: HomeFeaturedCourt) {
+            binding.courtName.text = court.name
+            binding.courtAddress.text = court.address
+            binding.courtRating.text = court.rating
+            binding.courtPrice.text = binding.root.context.getString(
+                _root_ide_package_.com.se114.courtbooking.R.string.home_featured_price,
+                court.price
+            )
             Glide.with(binding.courtPhoto)
-                .load(imageUrl)
-                .placeholder(R.drawable.court_photo_placeholder)
-                .fallback(R.drawable.court_photo_placeholder)
-                .error(R.drawable.court_photo_placeholder)
+                .load(court.imageRes)
+                .centerCrop()
                 .into(binding.courtPhoto)
         }
     }
 
-    private companion object Diff : DiffUtil.ItemCallback<Facility>() {
-        const val WIDTH_CHANGED = "width"
+    private companion object Diff : DiffUtil.ItemCallback<HomeFeaturedCourt>() {
+        override fun areItemsTheSame(oldItem: HomeFeaturedCourt, newItem: HomeFeaturedCourt): Boolean =
+            oldItem.name == newItem.name
 
-        override fun areItemsTheSame(oldItem: Facility, newItem: Facility): Boolean =
-            oldItem.id == newItem.id
-
-        override fun areContentsTheSame(oldItem: Facility, newItem: Facility): Boolean =
+        override fun areContentsTheSame(oldItem: HomeFeaturedCourt, newItem: HomeFeaturedCourt): Boolean =
             oldItem == newItem
     }
 }

@@ -36,21 +36,13 @@ class FacilityBookingActivity : AppCompatActivity() {
         val facilityName = intent.getStringExtra(EXTRA_FACILITY_NAME) ?: "CLB Cầu Lông"
         val facilityAddress = intent.getStringExtra(EXTRA_FACILITY_ADDRESS) ?: "TP. Hồ Chí Minh"
         val facilityPrice = intent.getDoubleExtra(EXTRA_FACILITY_PRICE, 80000.0)
-        val openTime = intent.getStringExtra(EXTRA_OPEN_TIME)
-            .orEmpty()
-            .ifBlank { "06:00" }
-
-        val closeTime = intent.getStringExtra(EXTRA_CLOSE_TIME)
-            .orEmpty()
-            .ifBlank { "22:00" }
-
+        val openTime = intent.getStringExtra(EXTRA_OPEN_TIME).orEmpty().ifBlank { "06:00" }
+        val closeTime = intent.getStringExtra(EXTRA_CLOSE_TIME).orEmpty().ifBlank { "22:00" }
         val description = intent.getStringExtra(EXTRA_DESCRIPTION).orEmpty()
         val ratingAvg = intent.getDoubleExtra(EXTRA_RATING_AVG, 0.0)
         val ratingCount = intent.getIntExtra(EXTRA_RATING_COUNT, 0)
-
         val imageUrl = intent.getStringArrayListExtra(EXTRA_IMAGES)?.firstOrNull()
             ?: intent.getStringExtra(EXTRA_IMAGE_URL)
-
         val usingDemo = intent.getBooleanExtra(EXTRA_USING_DEMO, false)
 
         setupViewPager(
