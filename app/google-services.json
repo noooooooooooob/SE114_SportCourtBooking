@@ -12,7 +12,20 @@
           "package_name": "com.se114.courtbooking"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "311065835966-7enimiuto2riolv25fp8eulp36jre3v8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.se114.courtbooking",
+            "certificate_hash": "07386cc5c2819d9d2ccd786069fadcedd9abfe1d"
+          }
+        },
+        {
+          "client_id": "311065835966-ljffnc3osbbji6r8e0kcih54ldsk8oud.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBfiIxkKbdWG9Pe9XXx1x_HvrCDg-RhWTo"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "311065835966-ljffnc3osbbji6r8e0kcih54ldsk8oud.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

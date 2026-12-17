@@ -168,6 +168,28 @@
                 android:background="@color/smash_stroke" />
         </LinearLayout>
 
+        <!-- 5.1 NÚT ĐĂNG NHẬP BẰNG GOOGLE -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGoogleLogin"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="20dp"
+            android:text="Tiếp tục với Google"
+            android:textAllCaps="false"
+            android:textColor="@color/smash_text_title"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/white"
+            app:cornerRadius="27dp"
+            app:icon="@drawable/ic_google"
+            app:iconGravity="textStart"
+            app:iconPadding="12dp"
+            app:iconSize="20dp"
+            app:iconTint="@null"
+            app:strokeColor="@color/smash_stroke"
+            app:strokeWidth="1dp" />
+
         <!-- 6. CHUYỂN SANG ĐĂNG KÝ -->
         <LinearLayout
             android:layout_width="wrap_content"

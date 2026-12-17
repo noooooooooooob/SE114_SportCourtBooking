@@ -18,5 +18,6 @@ data class RecurringBooking(
     val pricePerSession: Double = 140000.0,
     val totalAmount: Double = 320000.0,
     val status: String = "CONFIRMED",
+    val bookingIds: List<String> = emptyList(),
     val createdAt: Timestamp? = null
 )
