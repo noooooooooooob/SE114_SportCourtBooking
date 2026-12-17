@@ -7,8 +7,10 @@
     android:fillViewport="true">
 
     <LinearLayout
+        android:id="@+id/profileContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:animateLayoutChanges="true"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
         android:paddingTop="28dp"
@@ -42,13 +44,11 @@
                 android:padding="16dp">
 
                 <ImageView
+                    android:id="@+id/profileAvatar"
                     android:layout_width="76dp"
                     android:layout_height="76dp"
                     android:background="@drawable/bg_profile_avatar"
-                    android:importantForAccessibility="no"
-                    android:padding="16dp"
-                    android:src="@drawable/ic_person"
-                    app:tint="@color/court_accent" />
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -86,12 +86,45 @@
                 </LinearLayout>
 
                 <ImageView
+                    android:id="@+id/profileChevron"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_court_next" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:id="@+id/avatarActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUpdateAvatar"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="54dp"
+                android:text="@string/profile_update_avatar"
+                android:textAllCaps="false"
+                android:textColor="@color/court_accent"
+                app:cornerRadius="18dp"
+                app:icon="@drawable/ic_profile_camera"
+                app:iconGravity="textStart"
+                app:iconTint="@color/court_accent"
+                app:strokeColor="@color/court_accent" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/profile_avatar_local"
+                android:textColor="@color/court_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"

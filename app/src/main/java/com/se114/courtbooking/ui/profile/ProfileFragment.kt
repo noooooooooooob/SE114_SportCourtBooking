@@ -1,6 +1,7 @@
 package com.se114.courtbooking.ui.profile
 
 import android.app.Activity
+import android.content.ContentResolver
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputFilter
@@ -9,18 +10,20 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
@@ -31,8 +34,16 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
     private var listener: ListenerRegistration? = null
-    private var profile: DocumentSnapshot? = null
     private var dialog: AlertDialog? = null
+    private val avatar by lazy { ViewModelProvider(this)[ProfileAvatarModel::class.java] }
+    private var pickingForUid: String? = null
+    private val pickAvatar = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val uid = pickingForUid
+        pickingForUid = null
+        if (uri == null || uid == null || uid != auth.currentUser?.uid) return@registerForActivityResult
+        if (uri.scheme == ContentResolver.SCHEME_CONTENT) avatar.save(uid, uri)
+        else notify(R.string.profile_avatar_error)
+    }
     private val favorites = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             requireActivity().findViewById<ViewPager2>(R.id.mainViewPager).setCurrentItem(1, true)
@@ -41,15 +52,17 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentProfileBinding.bind(view)
+        binding.profileContent.layoutTransition?.setAnimateParentHierarchy(false)
         val user = auth.currentUser
         binding.profileEmail.text = user?.email.orEmpty()
         binding.profileEmail.isVisible = !user?.email.isNullOrBlank()
         binding.btnChangePassword.isEnabled = user?.email != null
-        binding.profileCard.isEnabled = false
-        binding.btnEditProfile.isEnabled = false
+        binding.profileCard.isEnabled = user != null
+        binding.btnEditProfile.isEnabled = user != null
         binding.btnFavorites.isEnabled = user != null
-        binding.profileCard.setOnClickListener { editProfile() }
-        binding.btnEditProfile.setOnClickListener { editProfile() }
+        binding.btnEditProfile.setOnClickListener {
+            startActivity(Intent(requireContext(), EditProfileActivity::class.java))
+        }
         binding.btnChangePassword.setOnClickListener { changePassword() }
         binding.btnFavorites.setOnClickListener {
             favorites.launch(Intent(requireContext(), FavoritesActivity::class.java))
@@ -60,44 +73,51 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             notify(R.string.voyager_login_required)
             return
         }
+        binding.profileAvatar.showProfileAvatar(user)
+        pickingForUid = savedInstanceState?.getString(PICKING_FOR_UID)
+        fun showAvatarActions(expanded: Boolean) {
+            binding.avatarActions.isVisible = expanded
+            binding.profileChevron.rotation = if (expanded) 90f else 0f
+            ViewCompat.setStateDescription(binding.profileCard, getString(
+                if (expanded) R.string.profile_avatar_expanded else R.string.profile_avatar_collapsed
+            ))
+        }
+        showAvatarActions(savedInstanceState?.getBoolean(AVATAR_EXPANDED) == true)
+        binding.profileCard.setOnClickListener {
+            showAvatarActions(!binding.avatarActions.isVisible)
+        }
+        binding.btnUpdateAvatar.setOnClickListener {
+            pickingForUid = user.uid
+            pickAvatar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        avatar.state.observe(viewLifecycleOwner) { state ->
+            binding.btnUpdateAvatar.isEnabled = state != AvatarState.SAVING
+            binding.btnEditProfile.isEnabled = state != AvatarState.SAVING
+            if (state == AvatarState.SAVED || state == AvatarState.ERROR) {
+                if (state == AvatarState.SAVED) {
+                    binding.profileAvatar.showProfileAvatar(user)
+                    notify(R.string.profile_avatar_saved)
+                } else {
+                    notify(R.string.profile_avatar_error)
+                }
+                avatar.acknowledge()
+            }
+        }
         listener = firestore.collection("users").document(user.uid).addSnapshotListener { snapshot, error ->
             if (this.view !== view) return@addSnapshotListener
             if (error != null || snapshot?.exists() != true) {
                 notify(R.string.profile_error)
                 return@addSnapshotListener
             }
-            profile = snapshot
             binding.profileName.text = snapshot.getString("fullName")?.takeIf { it.isNotBlank() }
                 ?: getString(R.string.profile_default_name)
-            binding.profileCard.isEnabled = true
-            binding.btnEditProfile.isEnabled = true
         }
     }
 
-    private fun editProfile() {
-        val info = profile ?: return
-        val content = form()
-        val name = field(content, R.string.profile_name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, 80)
-        val phone = field(content, R.string.profile_phone, InputType.TYPE_CLASS_PHONE, 20)
-        name.setText(info.getString("fullName").orEmpty())
-        phone.setText(info.getString("phone") ?: info.getString("phoneNumber").orEmpty())
-
-        showForm(R.string.profile_edit, content) { form, save ->
-            val fullName = name.text.toString().trim()
-            val phoneNumber = phone.text.toString().trim()
-            if (fullName.isEmpty() || (phoneNumber.isNotEmpty() && !phonePattern.matches(phoneNumber))) {
-                notify(R.string.profile_info_invalid)
-                return@showForm
-            }
-            save.isEnabled = false
-            info.reference.update(mapOf("fullName" to fullName, "phone" to phoneNumber))
-                .addOnCompleteListener { task ->
-                    if (!form.isShowing) return@addOnCompleteListener
-                    save.isEnabled = true
-                    if (task.isSuccessful) form.dismiss()
-                    notify(if (task.isSuccessful) R.string.profile_updated else R.string.profile_error)
-                }
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PICKING_FOR_UID, pickingForUid)
+        outState.putBoolean(AVATAR_EXPANDED, view?.findViewById<View>(R.id.avatarActions)?.isVisible == true)
     }
 
     private fun changePassword() {
@@ -175,11 +195,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         dialog = null
         listener?.remove()
         listener = null
-        profile = null
         super.onDestroyView()
     }
 
     private companion object {
-        val phonePattern = Regex("[+0-9][0-9 .()-]{5,19}")
+        const val AVATAR_EXPANDED = "avatarExpanded"
+        const val PICKING_FOR_UID = "pickingForUid"
     }
 }
