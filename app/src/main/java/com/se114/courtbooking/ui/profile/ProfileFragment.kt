@@ -1,5 +1,7 @@
 package com.se114.courtbooking.ui.profile
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
@@ -7,10 +9,12 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -20,9 +24,6 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
-import com.se114.courtbooking.data.model.Facility
-import com.se114.courtbooking.data.repository.FacilityRepository
-import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.FragmentProfileBinding
 import com.se114.courtbooking.utils.confirmLogout
 
@@ -32,6 +33,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var listener: ListenerRegistration? = null
     private var profile: DocumentSnapshot? = null
     private var dialog: AlertDialog? = null
+    private val favorites = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            requireActivity().findViewById<ViewPager2>(R.id.mainViewPager).setCurrentItem(1, true)
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentProfileBinding.bind(view)
@@ -41,11 +47,13 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding.btnChangePassword.isEnabled = user?.email != null
         binding.profileCard.isEnabled = false
         binding.btnEditProfile.isEnabled = false
-        binding.btnFavorites.isEnabled = false
+        binding.btnFavorites.isEnabled = user != null
         binding.profileCard.setOnClickListener { editProfile() }
         binding.btnEditProfile.setOnClickListener { editProfile() }
         binding.btnChangePassword.setOnClickListener { changePassword() }
-        binding.btnFavorites.setOnClickListener { showFavorites() }
+        binding.btnFavorites.setOnClickListener {
+            favorites.launch(Intent(requireContext(), FavoritesActivity::class.java))
+        }
         binding.btnLogout.setOnClickListener { requireActivity().confirmLogout() }
 
         if (user == null) {
@@ -63,7 +71,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                 ?: getString(R.string.profile_default_name)
             binding.profileCard.isEnabled = true
             binding.btnEditProfile.isEnabled = true
-            binding.btnFavorites.isEnabled = true
         }
     }
 
@@ -118,46 +125,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                     notify(if (task.isSuccessful) R.string.profile_password_updated else R.string.profile_password_error)
                 }
         }
-    }
-
-    private fun showFavorites() {
-        val user = auth.currentUser ?: return
-        val ids = (profile?.get(FavoriteFacilities.FIELD) as? List<*>)?.filterIsInstance<String>().orEmpty()
-        if (ids.isEmpty()) {
-            favoritesDialog(emptyList(), user.uid)
-            return
-        }
-        val loading = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.profile_favorites)
-            .setMessage(R.string.voyager_loading)
-            .setNegativeButton(R.string.voyager_close, null)
-            .show()
-        dialog = loading
-        FacilityRepository().getActiveFacilities().addOnCompleteListener { task ->
-            if (!loading.isShowing) return@addOnCompleteListener
-            loading.dismiss()
-            if (task.isSuccessful) favoritesDialog(task.result.filter { it.id in ids }, user.uid)
-            else notify(R.string.profile_error)
-        }
-    }
-
-    private fun favoritesDialog(facilities: List<Facility>, uid: String) {
-        val builder = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.profile_favorites)
-            .setNegativeButton(R.string.voyager_close, null)
-        if (facilities.isEmpty()) builder.setMessage(R.string.profile_empty_favorites)
-        else builder.setItems(facilities.map { it.name }.toTypedArray()) { _, index ->
-            val facility = facilities[index]
-            dialog = MaterialAlertDialogBuilder(requireContext())
-                .setMessage(getString(R.string.profile_remove_favorite_confirm, facility.name))
-                .setNegativeButton(R.string.court_search_cancel, null)
-                .setPositiveButton(R.string.profile_remove_favorite) { _, _ ->
-                    FavoriteFacilities.remove(uid, facility.id).addOnCompleteListener { task ->
-                        notify(if (task.isSuccessful) R.string.profile_favorite_removed else R.string.profile_error)
-                    }
-                }.show()
-        }
-        dialog = builder.show()
     }
 
     private fun form(): LinearLayout = LinearLayout(requireContext()).apply {

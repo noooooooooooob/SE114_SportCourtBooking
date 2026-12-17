@@ -3,6 +3,7 @@ package com.se114.courtbooking.ui.court
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -13,7 +14,8 @@ import com.se114.courtbooking.databinding.ItemCourtFacilityBinding
 import java.text.NumberFormat
 
 internal class FacilityAdapter(
-    private val onFacilityClicked: (Facility) -> Unit
+    private val onFacilityClicked: (Facility) -> Unit,
+    private val onRemoveFavorite: ((Facility) -> Unit)? = null
 ) : ListAdapter<FacilityResult, FacilityAdapter.FacilityHolder>(Diff) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FacilityHolder {
@@ -39,6 +41,13 @@ internal class FacilityAdapter(
             binding.courtRating.text = context.ratingText(facility, compact = true)
             binding.courtRating.contentDescription = context.ratingText(facility)
             binding.root.setOnClickListener { onFacilityClicked(facility) }
+            binding.courtNext.isVisible = onRemoveFavorite == null
+            binding.removeFavorite.isVisible = onRemoveFavorite != null
+            if (onRemoveFavorite != null) {
+                binding.removeFavorite.contentDescription =
+                    context.getString(R.string.profile_remove_named_favorite, facility.name)
+                binding.removeFavorite.setOnClickListener { onRemoveFavorite(facility) }
+            }
 
             val imageUrl = facility.images.firstOrNull { it.startsWith("https://", ignoreCase = true) }
             Glide.with(binding.courtPhoto)

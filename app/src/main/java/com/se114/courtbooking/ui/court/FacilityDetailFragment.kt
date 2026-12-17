@@ -16,7 +16,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.repository.FavoriteFacilities
@@ -187,12 +186,10 @@ class FacilityDetailFragment : Fragment() {
             binding.btnFavorite.isEnabled = false
             val task = if (shouldSave) FavoriteFacilities.save(uid, id) else FavoriteFacilities.remove(uid, id)
             task.addOnCompleteListener { result ->
-                if (_binding == null) return@addOnCompleteListener
                 isUpdatingFavorite = false
+                if (_binding == null) return@addOnCompleteListener
                 binding.btnFavorite.isEnabled = true
                 if (result.isSuccessful) {
-                    isFavorite = shouldSave
-                    renderFavoriteIcon()
                     Toast.makeText(
                         requireContext(),
                         if (shouldSave) R.string.profile_favorite_saved else R.string.profile_favorite_removed,
@@ -263,22 +260,13 @@ class FacilityDetailFragment : Fragment() {
             renderFavoriteIcon()
             return
         }
-        favoriteListener = FirebaseFirestore.getInstance()
-            .collection("users")
-            .document(uid)
-            .addSnapshotListener { snapshot, error ->
-                if (_binding == null) return@addSnapshotListener
-                if (error != null || snapshot?.exists() != true) {
-                    isFavorite = false
-                    renderFavoriteIcon()
-                    return@addSnapshotListener
-                }
-                val ids = (snapshot.get(FavoriteFacilities.FIELD) as? List<*>)
-                    ?.filterIsInstance<String>()
-                    .orEmpty()
-                isFavorite = id in ids
-                renderFavoriteIcon()
-            }
+        binding.btnFavorite.isEnabled = false
+        favoriteListener = FavoriteFacilities.listen(uid) { ids ->
+            val button = _binding?.btnFavorite ?: return@listen
+            isFavorite = id in ids.orEmpty()
+            button.isEnabled = !isUpdatingFavorite
+            renderFavoriteIcon()
+        }
     }
 
     companion object {

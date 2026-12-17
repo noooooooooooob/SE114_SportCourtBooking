@@ -23,7 +23,11 @@
     <string name="profile_info_invalid">Nhập họ tên và kiểm tra định dạng số điện thoại.</string>
     <string name="profile_updated">Đã cập nhật thông tin.</string>
     <string name="profile_error">Chưa đọc hoặc lưu được thông tin tài khoản.</string>
-    <string name="profile_empty_favorites">Chưa có sân yêu thích. Bạn có thể lưu sân khi xem chi tiết ở màn Tìm sân.</string>
+    <string name="profile_empty_favorites">Bạn chưa lưu sân nào</string>
+    <string name="profile_empty_favorites_hint">Nhấn vào trái tim trong trang chi tiết sân để lưu sân vào danh sách này.</string>
+    <string name="profile_favorites_unavailable">Các sân đã lưu hiện không hoạt động</string>
+    <string name="profile_favorites_error">Chưa tải được sân yêu thích</string>
+    <string name="profile_remove_named_favorite">Bỏ %1$s khỏi danh sách yêu thích</string>
     <string name="profile_save_favorite">Lưu yêu thích</string>
     <string name="profile_favorite_saved">Đã lưu sân yêu thích.</string>
     <string name="profile_remove_favorite">Bỏ yêu thích</string>

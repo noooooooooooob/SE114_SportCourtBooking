@@ -18,6 +18,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.MainActivity
 import com.se114.courtbooking.R
+import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.FragmentHomeBinding
 import com.se114.courtbooking.data.repository.BookingInbox
 import com.se114.courtbooking.data.repository.FacilityRepository
@@ -28,6 +29,9 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+internal fun List<Facility>.featuredCourts(): List<Facility> =
+    sortedByDescending { it.ratingAvg }.take(5)
 
 class HomeFragment : Fragment() {
 
@@ -64,8 +68,7 @@ class HomeFragment : Fragment() {
             .addOnSuccessListener { facilities ->
                 if (!isAdded || _binding == null || featuredAdapter !== adapter) return@addOnSuccessListener
                 adapter.submitList(
-                    facilities.sortedByDescending { it.ratingAvg }
-                        .take(6)
+                    facilities.featuredCourts()
                         .map { facility ->
                             HomeFeaturedCourt(
                                 name = facility.name,
