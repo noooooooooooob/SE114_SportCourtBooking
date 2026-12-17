@@ -85,13 +85,13 @@
                 android:textSize="15sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- 2. EMAIL HOẶC SĐT -->
+        <!-- 2. EMAIL -->
         <TextView
             android:id="@+id/labelEmail"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Email hoặc SĐT"
+            android:text="Email"
             android:textColor="@color/smash_text_title"
             android:textSize="14sp"
             android:textStyle="bold" />

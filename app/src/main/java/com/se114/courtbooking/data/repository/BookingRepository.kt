@@ -313,8 +313,36 @@ class BookingRepository(
             }
 
             val recurringRef = firestore.collection(COLLECTION_RECURRING_BOOKINGS).document()
-            val bookingRef = firestore.collection(COLLECTION_BOOKINGS).document()
             val now = Timestamp.now()
+
+            val sessionDates = expandRecurringSessionDates(daysOfWeek, startDateIso, endDateIso)
+            val batch = firestore.batch()
+            val childBookingIds = mutableListOf<String>()
+
+            sessionDates.forEachIndexed { index, dateIso ->
+                val childRef = firestore.collection(COLLECTION_BOOKINGS).document()
+                childBookingIds.add(childRef.id)
+                val childBooking = Booking(
+                    id = childRef.id,
+                    bookingCode = "$bookingCode-${index + 1}",
+                    customerId = customerId,
+                    facilityId = facilityId,
+                    facilityName = facilityName,
+                    courtId = courtId,
+                    courtName = courtName,
+                    bookingDate = dateIso,
+                    startTime = startTime,
+                    endTime = endTime,
+                    durationHours = durationHours,
+                    courtPrice = courtPrice,
+                    totalAmount = pricePerSession,
+                    status = status,
+                    paymentStatus = paymentStatus,
+                    recurringBookingId = recurringRef.id,
+                    createdAt = now
+                )
+                batch.set(childRef, childBooking)
+            }
 
             val recurring = RecurringBooking(
                 id = recurringRef.id,
@@ -332,11 +360,13 @@ class BookingRepository(
                 pricePerSession = pricePerSession,
                 totalAmount = totalAmount,
                 status = status,
+                bookingIds = childBookingIds,
                 createdAt = now
             )
+            batch.set(recurringRef, recurring)
 
-            val linkedBooking = Booking(
-                id = bookingRef.id,
+            val summaryBooking = Booking(
+                id = recurringRef.id,
                 bookingCode = bookingCode,
                 customerId = customerId,
                 facilityId = facilityId,
@@ -347,7 +377,7 @@ class BookingRepository(
                 startTime = startTime,
                 endTime = endTime,
                 durationHours = durationHours,
-                courtPrice = courtPrice,
+                courtPrice = pricePerSession,
                 totalAmount = totalAmount,
                 status = status,
                 paymentStatus = paymentStatus,
@@ -355,16 +385,109 @@ class BookingRepository(
                 createdAt = now
             )
 
-            val batch = firestore.batch()
-            batch.set(recurringRef, recurring)
-            batch.set(bookingRef, linkedBooking)
             batch.commit().continueWith { commitTask ->
                 if (!commitTask.isSuccessful) {
                     throw commitTask.exception ?: IllegalStateException("Không thể lưu lịch cố định")
                 }
-                linkedBooking
+                summaryBooking
             }
         }
+    }
+
+    /** Nạp danh sách đặt sân lẻ và gói lịch cố định của khách hàng, đồng bộ trạng thái hoàn thành. */
+    fun loadCustomerBookingItems(uid: String): Task<List<Booking>> {
+        val bookingsTask = firestore.collection(COLLECTION_BOOKINGS)
+            .whereEqualTo("customerId", uid)
+            .get()
+        val recurringTask = firestore.collection(COLLECTION_RECURRING_BOOKINGS)
+            .whereEqualTo("customerId", uid)
+            .get()
+
+        return Tasks.whenAllSuccess<QuerySnapshot>(bookingsTask, recurringTask)
+            .continueWith { task ->
+                if (!task.isSuccessful) {
+                    throw task.exception ?: IllegalStateException("Không thể tải lịch đặt")
+                }
+                val bookingsSnap = task.result[0]
+                val recurringSnap = task.result[1]
+
+                val rawBookings = bookingsSnap.documents.mapNotNull { doc ->
+                    doc.toObject(Booking::class.java)?.apply { id = doc.id }
+                }
+                val rawRecurring = recurringSnap.documents.mapNotNull { doc ->
+                    doc.toObject(RecurringBooking::class.java)?.apply { id = id.ifBlank { doc.id } }
+                }
+
+                val batch = firestore.batch()
+                var hasUpdates = false
+
+                val syncedBookings = rawBookings.map { booking ->
+                    if ((booking.status == STATUS_CONFIRMED || booking.status == STATUS_PENDING) &&
+                        isSlotEnded(booking.bookingDate, booking.endTime)
+                    ) {
+                        if (booking.id.isNotBlank()) {
+                            batch.update(firestore.collection(COLLECTION_BOOKINGS).document(booking.id), "status", STATUS_COMPLETED)
+                            hasUpdates = true
+                        }
+                        booking.copy(status = STATUS_COMPLETED)
+                    } else {
+                        booking
+                    }
+                }
+
+                val syncedRecurring = rawRecurring.map { rec ->
+                    if ((rec.status == STATUS_CONFIRMED || rec.status == STATUS_PENDING) &&
+                        rec.endDate.isNotBlank() &&
+                        isSlotEnded(rec.endDate, rec.endTime)
+                    ) {
+                        batch.update(firestore.collection(COLLECTION_RECURRING_BOOKINGS).document(rec.id), "status", STATUS_COMPLETED)
+                        hasUpdates = true
+                        rec.copy(status = STATUS_COMPLETED)
+                    } else {
+                        rec
+                    }
+                }
+
+                if (hasUpdates) {
+                    batch.commit()
+                }
+
+                // Đơn đặt sân lẻ (không thuộc gói cố định)
+                val singleItems = syncedBookings.filter { it.recurringBookingId.isNullOrBlank() }
+
+                // Gói lịch cố định hiển thị thành 1 card đại diện từ collection recurring_bookings
+                val recurringIds = syncedRecurring.map { it.id }.toSet()
+                val recurringItems = syncedRecurring.map { rec ->
+                    val duration = durationHours(rec.startTime, rec.endTime)
+                    Booking(
+                        id = rec.id,
+                        bookingCode = rec.bookingCode,
+                        customerId = rec.customerId,
+                        facilityId = rec.facilityId,
+                        facilityName = rec.facilityName,
+                        courtId = rec.courtId,
+                        courtName = rec.courtName,
+                        bookingDate = weekdaysDisplayLabel(rec.daysOfWeek),
+                        startTime = rec.startTime,
+                        endTime = rec.endTime,
+                        durationHours = duration,
+                        courtPrice = rec.pricePerSession,
+                        totalAmount = rec.totalAmount,
+                        status = rec.status,
+                        paymentStatus = "PAID",
+                        recurringBookingId = rec.id,
+                        createdAt = rec.createdAt
+                    )
+                }
+
+                // Hỗ trợ dữ liệu cũ nếu có booking cố định chưa có document recurring_bookings tương ứng
+                val legacyRecurringItems = syncedBookings
+                    .filter { !it.recurringBookingId.isNullOrBlank() && it.recurringBookingId !in recurringIds }
+                    .distinctBy { it.recurringBookingId }
+
+                (singleItems + recurringItems + legacyRecurringItems)
+                    .sortedByDescending { it.createdAt?.seconds ?: 0L }
+            }
     }
 
     /** Chuyển các lịch đã xác nhận sang COMPLETED nếu đã qua thời gian chơi. */
@@ -510,6 +633,34 @@ class BookingRepository(
         fun formatIsoToDisplay(dateIso: String): String {
             val date = runCatching { LocalDate.parse(dateIso) }.getOrNull() ?: return dateIso
             return date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        }
+
+        fun expandRecurringSessionDates(
+            daysOfWeek: List<String>,
+            startDateIso: String,
+            endDateIso: String
+        ): List<String> {
+            val start = runCatching { LocalDate.parse(startDateIso) }.getOrNull() ?: return emptyList()
+            val end = runCatching { LocalDate.parse(endDateIso) }.getOrNull() ?: return emptyList()
+            if (end.isBefore(start) || daysOfWeek.isEmpty()) return emptyList()
+
+            val selected = daysOfWeek.toSet()
+            val dates = mutableListOf<String>()
+            var cursor = start
+            while (!cursor.isAfter(end)) {
+                if (weekdayCodeForDayOfWeek(cursor.dayOfWeek) in selected) {
+                    dates.add(cursor.toString())
+                }
+                cursor = cursor.plusDays(1)
+            }
+            return dates
+        }
+
+        fun durationHours(startTime: String, endTime: String): Double {
+            val s = timeToMinutes(startTime) ?: return 0.0
+            val e = timeToMinutes(endTime) ?: return 0.0
+            if (e <= s) return 0.0
+            return (e - s) / 60.0
         }
 
         fun timeToMinutes(time: String): Int? {

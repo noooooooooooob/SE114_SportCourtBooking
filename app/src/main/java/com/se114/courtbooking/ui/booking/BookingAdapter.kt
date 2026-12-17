@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.se114.courtbooking.data.model.Booking
+import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ItemBookingCardBinding
 import java.text.DecimalFormat
 
@@ -29,7 +30,7 @@ class BookingAdapter(
         with(holder.binding) {
             tvFacilityName.text = item.facilityName.ifEmpty { "SmashBadminton Center" }
             tvBookingType.text = if (item.recurringBookingId.isNullOrEmpty()) "Đặt sân thông thường" else "Đặt lịch cố định"
-            tvBookingDate.text = item.bookingDate
+            tvBookingDate.text = BookingRepository.formatIsoToDisplay(item.bookingDate)
             tvBookingTime.text = "${item.startTime} - ${item.endTime}"
             tvTotalPrice.text = "${formatter.format(item.totalAmount)}đ"
 

@@ -3,23 +3,29 @@ package com.se114.courtbooking.ui.booking
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.bumptech.glide.Glide
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.model.RecurringBooking
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
+import com.se114.courtbooking.databinding.ItemRecurringSessionBinding
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -38,6 +44,8 @@ class BookingDetailActivity : AppCompatActivity() {
     private var status = "CONFIRMED"
     private var recurringDocumentRef: DocumentReference? = null
     private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private var childSessions = listOf<Booking>()
+    private lateinit var sessionAdapter: RecurringSessionAdapter
     private var selectedRating = 0
     private var savedReview: BookingReview? = null
     private lateinit var reviewStarViews: List<TextView>
@@ -58,6 +66,7 @@ class BookingDetailActivity : AppCompatActivity() {
         }
 
         bindBookingFromIntent()
+        setupRecurringSessionsList()
         setupReviewForm()
         binding.btnBack.setOnClickListener { finish() }
         binding.btnCancelBooking.setOnClickListener { confirmCancellation() }
@@ -83,7 +92,8 @@ class BookingDetailActivity : AppCompatActivity() {
             binding.tvFacilityAddress.text = fallbackAddress
         }
         binding.tvCourtName.text = intent.getStringExtra(EXTRA_COURT_NAME).orEmpty()
-        binding.tvBookingDate.text = intent.getStringExtra(EXTRA_BOOKING_DATE).orEmpty()
+        val rawDate = intent.getStringExtra(EXTRA_BOOKING_DATE).orEmpty()
+        binding.tvBookingDate.text = if (isRecurring) rawDate else BookingRepository.formatIsoToDisplay(rawDate)
         binding.tvStartTime.text = intent.getStringExtra(EXTRA_START_TIME).orEmpty()
         binding.tvEndTime.text = intent.getStringExtra(EXTRA_END_TIME).orEmpty()
 
@@ -101,7 +111,7 @@ class BookingDetailActivity : AppCompatActivity() {
         if (!isDemoBooking && !isRecurring &&
             (status.equals(STATUS_CONFIRMED, true) || status.equals(STATUS_PENDING, true)) &&
             BookingRepository.isSlotEnded(
-                binding.tvBookingDate.text.toString(),
+                rawDate,
                 binding.tvEndTime.text.toString()
             )
         ) {
@@ -125,6 +135,7 @@ class BookingDetailActivity : AppCompatActivity() {
         binding.rowBookingDate.visibility = if (recurring) View.GONE else View.VISIBLE
         binding.rowWeekdays.visibility = if (recurring) View.VISIBLE else View.GONE
         binding.rowDateRange.visibility = if (recurring) View.VISIBLE else View.GONE
+        binding.cardRecurringSessions.visibility = if (recurring) View.VISIBLE else View.GONE
         binding.cardBookingInfo.setCardBackgroundColor(
             getColor(if (recurring) R.color.home_mint else R.color.booking_detail_card)
         )
@@ -247,6 +258,48 @@ class BookingDetailActivity : AppCompatActivity() {
             }
         }
         renderStatus()
+        loadChildBookingsForRecurring(recurring.id, recurring.bookingIds)
+    }
+
+    private fun setupRecurringSessionsList() {
+        sessionAdapter = RecurringSessionAdapter { session ->
+            startActivity(createIntent(this, session, isDemoBooking = isDemoBooking, isRecurringPackage = false))
+        }
+        binding.rvRecurringSessions.layoutManager = LinearLayoutManager(this)
+        binding.rvRecurringSessions.adapter = sessionAdapter
+    }
+
+    private fun loadChildBookingsForRecurring(recurringId: String, bookingIds: List<String>) {
+        if (!isRecurring) return
+        binding.tvSessionsEmpty.visibility = View.VISIBLE
+        binding.tvSessionsEmpty.text = "Đang tải danh sách buổi đặt..."
+
+        val queryTask = if (bookingIds.isNotEmpty() && bookingIds.size <= 30) {
+            firestore.collection(COLLECTION_BOOKINGS)
+                .whereIn(FieldPath.documentId(), bookingIds)
+                .get()
+        } else {
+            firestore.collection(COLLECTION_BOOKINGS)
+                .whereEqualTo("recurringBookingId", recurringId)
+                .get()
+        }
+
+        queryTask.addOnSuccessListener { snapshot ->
+            val list = snapshot.documents.mapNotNull { doc ->
+                doc.toObject(Booking::class.java)?.apply { id = doc.id }
+            }.sortedBy { it.bookingDate }
+
+            childSessions = list
+            sessionAdapter.submitList(list)
+            binding.tvSessionCountBadge.text = "${list.size} buổi"
+            binding.tvSessionsEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+            if (list.isEmpty()) {
+                binding.tvSessionsEmpty.text = "Chưa có buổi đặt con nào được liên kết."
+            }
+        }.addOnFailureListener {
+            binding.tvSessionsEmpty.visibility = View.VISIBLE
+            binding.tvSessionsEmpty.text = "Không tải được danh sách buổi đặt."
+        }
     }
 
     private fun bindFacility(document: DocumentSnapshot) {
@@ -384,17 +437,45 @@ class BookingDetailActivity : AppCompatActivity() {
         }
 
         binding.btnCancelBooking.isEnabled = false
+        if (isRecurring) {
+            val targetRecurringId = recurringBookingId?.takeIf(String::isNotBlank) ?: bookingId
+            val recurringRef = recurringDocumentRef
+                ?: firestore.collection(COLLECTION_RECURRING_BOOKINGS).document(targetRecurringId)
+
+            firestore.collection(COLLECTION_BOOKINGS)
+                .whereEqualTo("recurringBookingId", targetRecurringId)
+                .get()
+                .addOnSuccessListener { snapshot ->
+                    val batch = firestore.batch()
+                    batch.update(recurringRef, "status", STATUS_CANCELLED)
+                    snapshot.documents.forEach { doc ->
+                        batch.update(doc.reference, "status", STATUS_CANCELLED)
+                    }
+                    batch.commit()
+                        .addOnSuccessListener {
+                            status = STATUS_CANCELLED
+                            setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
+                            Toast.makeText(this, R.string.booking_detail_cancel_success, Toast.LENGTH_SHORT).show()
+                            finish()
+                        }
+                        .addOnFailureListener {
+                            binding.btnCancelBooking.isEnabled = true
+                            Toast.makeText(this, R.string.booking_detail_cancel_error, Toast.LENGTH_SHORT).show()
+                        }
+                }
+                .addOnFailureListener {
+                    binding.btnCancelBooking.isEnabled = true
+                    Toast.makeText(this, R.string.booking_detail_cancel_error, Toast.LENGTH_SHORT).show()
+                }
+            return
+        }
+
         val batch = firestore.batch()
         batch.update(
             firestore.collection(COLLECTION_BOOKINGS).document(bookingId),
             "status",
             STATUS_CANCELLED
         )
-        recurringBookingId?.takeIf(String::isNotBlank)?.let { id ->
-            val recurringRef = recurringDocumentRef
-                ?: firestore.collection(COLLECTION_RECURRING_BOOKINGS).document(id)
-            batch.update(recurringRef, "status", STATUS_CANCELLED)
-        }
         batch.commit()
             .addOnSuccessListener {
                 status = STATUS_CANCELLED
@@ -534,6 +615,51 @@ class BookingDetailActivity : AppCompatActivity() {
         else -> null
     }
 
+    private inner class RecurringSessionAdapter(
+        private val onSessionClick: (Booking) -> Unit
+    ) : RecyclerView.Adapter<RecurringSessionAdapter.SessionHolder>() {
+
+        private var items: List<Booking> = emptyList()
+
+        fun submitList(newList: List<Booking>) {
+            items = newList
+            notifyDataSetChanged()
+        }
+
+        inner class SessionHolder(val b: ItemRecurringSessionBinding) : RecyclerView.ViewHolder(b.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SessionHolder {
+            val b = ItemRecurringSessionBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            return SessionHolder(b)
+        }
+
+        override fun onBindViewHolder(holder: SessionHolder, position: Int) {
+            val session = items[position]
+            holder.b.tvSessionIndex.text = "${position + 1}"
+
+            val parsed = parseDate(session.bookingDate)
+            val dayLabel = parsed?.let {
+                when (it.dayOfWeek) {
+                    java.time.DayOfWeek.MONDAY -> "Thứ 2"
+                    java.time.DayOfWeek.TUESDAY -> "Thứ 3"
+                    java.time.DayOfWeek.WEDNESDAY -> "Thứ 4"
+                    java.time.DayOfWeek.THURSDAY -> "Thứ 5"
+                    java.time.DayOfWeek.FRIDAY -> "Thứ 6"
+                    java.time.DayOfWeek.SATURDAY -> "Thứ 7"
+                    java.time.DayOfWeek.SUNDAY -> "Chủ nhật"
+                }
+            }
+            val dateDisplay = formatDate(session.bookingDate)
+            holder.b.tvSessionDate.text = if (dayLabel != null) "$dayLabel, $dateDisplay" else dateDisplay
+            holder.b.tvSessionTimePrice.text = "${session.startTime} - ${session.endTime} • ${money(session.totalAmount)}"
+
+            BookingStatusUi.applyBadge(holder.b.tvSessionStatus, session.status)
+            holder.itemView.setOnClickListener { onSessionClick(session) }
+        }
+
+        override fun getItemCount(): Int = items.size
+    }
+
     companion object {
         private const val STATUS_CONFIRMED = "CONFIRMED"
         private const val STATUS_PENDING = "PENDING"
@@ -566,10 +692,11 @@ class BookingDetailActivity : AppCompatActivity() {
         fun createIntent(
             context: Context,
             booking: Booking,
-            isDemoBooking: Boolean = booking.id.startsWith("demo-")
+            isDemoBooking: Boolean = booking.id.startsWith("demo-"),
+            isRecurringPackage: Boolean = !booking.recurringBookingId.isNullOrBlank()
         ): Intent =
             Intent(context, BookingDetailActivity::class.java).apply {
-                val recurring = !booking.recurringBookingId.isNullOrBlank()
+                val recurring = isRecurringPackage
                 putExtra(EXTRA_BOOKING_ID, booking.id)
                 putExtra(EXTRA_FACILITY_ID, booking.facilityId)
                 putExtra(EXTRA_RECURRING_BOOKING_ID, booking.recurringBookingId)

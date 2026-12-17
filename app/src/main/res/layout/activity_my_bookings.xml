@@ -89,6 +89,73 @@
         </LinearLayout>
     </HorizontalScrollView>
 
+    <!-- 3B. BỘ LỌC LOẠI ĐẶT LỊCH: TẤT CẢ / ĐẶT LỊCH LẺ / ĐẶT LỊCH CỐ ĐỊNH -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/filterTypeAll"
+            style="@style/Widget.MaterialComponents.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:backgroundTint="#ECFDF5"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="Tất cả"
+            android:textAllCaps="false"
+            android:textColor="#00B578"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            app:cornerRadius="19dp"
+            app:strokeColor="#00B578"
+            app:strokeWidth="1dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/filterTypeSingle"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="Đặt lịch lẻ"
+            android:textAllCaps="false"
+            android:textColor="#6B7280"
+            android:textSize="12sp"
+            app:cornerRadius="19dp"
+            app:icon="@drawable/ic_calendar"
+            app:iconSize="14dp"
+            app:iconTint="#6B7280"
+            app:strokeColor="#E5E7EB" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/filterTypeRecurring"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="Đặt lịch cố định"
+            android:textAllCaps="false"
+            android:textColor="#6B7280"
+            android:textSize="12sp"
+            app:cornerRadius="19dp"
+            app:icon="@drawable/ic_repeat"
+            app:iconSize="14dp"
+            app:iconTint="#6B7280"
+            app:strokeColor="#E5E7EB" />
+    </LinearLayout>
+
     <!-- 4. DANH SÁCH RECYCLERVIEW -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvBookings"
