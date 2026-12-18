@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_profile_email">Email đăng nhập</string>
+    <string name="edit_profile_save">Lưu thay đổi</string>
+    <string name="edit_profile_saving">Đang lưu…</string>
+    <string name="edit_profile_name_error">Nhập họ và tên, tối đa 80 ký tự.</string>
+    <string name="edit_profile_phone_error">Nhập số điện thoại hợp lệ hoặc để trống.</string>
+    <string name="edit_profile_load_error">Chưa tải được thông tin cá nhân.</string>
+    <string name="edit_profile_save_error">Chưa lưu được thay đổi. Vui lòng thử lại.</string>
+    <string name="edit_profile_conflict">Thông tin vừa thay đổi trên thiết bị khác. Tải lại hồ sơ để xem thông tin mới trước khi chỉnh sửa.</string>
+    <string name="edit_profile_reload">Tải lại hồ sơ</string>
+
+    <style name="Widget.Smash.ProfileField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+    </style>
+</resources>

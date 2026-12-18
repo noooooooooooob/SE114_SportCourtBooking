@@ -95,10 +95,20 @@
         </LinearLayout>
 
         <ImageView
+            android:id="@+id/courtNext"
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_marginStart="4dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_court_next" />
+
+        <ImageButton
+            android:id="@+id/removeFavorite"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/favorite_remove_accessibility"
+            android:src="@drawable/ic_profile_heart"
+            android:visibility="gone" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

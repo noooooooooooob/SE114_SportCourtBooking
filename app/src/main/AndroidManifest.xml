@@ -43,6 +43,15 @@
             android:theme="@style/Theme.Smash.CourtSearch"
             android:exported="false" />
         <activity
+            android:name=".ui.profile.FavoritesActivity"
+            android:theme="@style/Theme.Smash.CourtSearch"
+            android:exported="false" />
+        <activity
+            android:name=".ui.profile.EditProfileActivity"
+            android:theme="@style/Theme.Smash.CourtSearch"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
+        <activity
             android:name=".ui.auth.RegisterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
