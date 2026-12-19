@@ -109,6 +109,8 @@ class AdminActivity : AppCompatActivity() {
         if (photoUrl.isNotEmpty() && (!photoUrl.startsWith("https://") || photoUrl.toUri().host.isNullOrBlank())) {
             return@with invalid(photo, getString(R.string.admin_invalid_photo))
         }
+        val discounts = parseDiscounts(facilityDiscounts.value())
+            ?: return@with invalid(facilityDiscounts, "Nhập theo mẫu 5:5, 10:10 (phần trăm từ 0 đến 100)")
 
         val facility = Facility(
             name = facilityName.value(),
@@ -120,7 +122,8 @@ class AdminActivity : AppCompatActivity() {
             closeTime = closeTime.value(),
             minPrice = price.toDouble(),
             images = listOf(photoUrl).filter(String::isNotEmpty),
-            description = description.value()
+            description = description.value(),
+            discounts = discounts
         )
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(root.windowToken, 0)
         val pending = FacilityCreation(facility.name, courts, repository.createFacility(facility, courts))
@@ -145,6 +148,7 @@ class AdminActivity : AppCompatActivity() {
                 longitude.text?.clear()
                 photo.text?.clear()
                 description.text?.clear()
+                facilityDiscounts.text?.clear()
                 creationStatus.text = getString(R.string.admin_created, pending.name, pending.courts)
             } else {
                 creationStatus.setText(R.string.admin_create_error)
@@ -156,10 +160,24 @@ class AdminActivity : AppCompatActivity() {
         btnCreateFacility.isEnabled = enabled
         btnAdminLogout.isEnabled = enabled
         listOf(facilityName, facilityAddress, facilityDistrict, facilityPrice, courtCount, openTime,
-            closeTime, latitude, longitude, photo, description).forEach { it.isEnabled = enabled }
+            closeTime, latitude, longitude, photo, description, facilityDiscounts).forEach { it.isEnabled = enabled }
     }
 
     private fun EditText.value() = text.toString().trim()
+
+    private fun parseDiscounts(value: String): Map<Int, Double>? {
+        if (value.isBlank()) return emptyMap()
+        val result = mutableMapOf<Int, Double>()
+        for (entry in value.split(',')) {
+            val parts = entry.split(':').map(String::trim)
+            if (parts.size != 2) return null
+            val count = parts[0].toIntOrNull() ?: return null
+            val percent = parts[1].toDoubleOrNull() ?: return null
+            if (count <= 0 || percent !in 0.0..100.0 || result.containsKey(count)) return null
+            result[count] = percent
+        }
+        return result
+    }
 
     private fun invalid(field: EditText, message: String) {
         field.error = message

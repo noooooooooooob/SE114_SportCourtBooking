@@ -8,17 +8,16 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.AdapterView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.data.model.Court
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivitySingleBookingBinding
-import com.se114.courtbooking.databinding.DialogDateFilterBinding
 import com.se114.courtbooking.databinding.ItemBookingDateBinding
 import com.se114.courtbooking.databinding.ItemTimeSlotBinding
 import com.se114.courtbooking.ui.auth.LoginActivity
@@ -55,6 +54,35 @@ class SingleBookingFragment : Fragment() {
     private var filterDayOfMonth: Int? = null
     private var filterMonth: Int? = null
     private var filterYear: Int? = null
+    private data class DateFilter(
+        val weekdays: Set<Int>,
+        val day: Int?,
+        val month: Int?,
+        val year: Int?
+    )
+    private val filterHistory = mutableListOf<DateFilter>()
+
+    private fun currentFilter() = DateFilter(filterDaysOfWeek.toSet(), filterDayOfMonth, filterMonth, filterYear)
+
+    private fun setFilter(filter: DateFilter) {
+        filterDaysOfWeek.clear()
+        filterDaysOfWeek.addAll(filter.weekdays)
+        filterDayOfMonth = filter.day
+        filterMonth = filter.month
+        filterYear = filter.year
+    }
+
+    private fun applyFilterImmediately(filter: DateFilter, remember: Boolean = true): Boolean {
+        val previous = currentFilter()
+        if (previous == filter) return true
+        setFilter(filter)
+        if (!rebuildDateList(showEmptyToast = true)) {
+            setFilter(previous)
+            return false
+        }
+        if (remember) filterHistory.add(previous)
+        return true
+    }
 
     data class TimeSlot(
         val index: Int,
@@ -242,8 +270,16 @@ class SingleBookingFragment : Fragment() {
         else -> ""
     }
 
-    private fun showDateFilterDialog() {
-        val dlg = DialogDateFilterBinding.inflate(layoutInflater)
+    private fun toggleDateFilter() {
+        val panel = binding.dateFilterPanel
+        if (panel.visibility == View.VISIBLE) {
+            closeDateFilter()
+            return
+        }
+        val dlg = binding.dateFilterFields
+        dlg.spinnerDay.onItemSelectedListener = null
+        dlg.spinnerMonth.onItemSelectedListener = null
+        dlg.spinnerYear.onItemSelectedListener = null
         val dayChips = mapOf(
             Calendar.MONDAY to dlg.chipT2,
             Calendar.TUESDAY to dlg.chipT3,
@@ -254,6 +290,8 @@ class SingleBookingFragment : Fragment() {
             Calendar.SUNDAY to dlg.chipCN
         )
 
+        dlg.chipAllDays.setOnCheckedChangeListener(null)
+        dayChips.values.forEach { it.setOnCheckedChangeListener(null) }
         dlg.chipAllDays.isChecked = filterDaysOfWeek.isEmpty()
         dayChips.forEach { (dow, chip) -> chip.isChecked = dow in filterDaysOfWeek }
 
@@ -295,43 +333,65 @@ class SingleBookingFragment : Fragment() {
         dlg.spinnerYear.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, yearLabels)
         dlg.spinnerYear.setSelection(filterYear?.let { years.indexOf(it) + 1 }?.coerceAtLeast(0) ?: 0)
 
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Lọc ngày đặt sân")
-            .setView(dlg.root)
-            .setNegativeButton("Hủy", null)
-            .setNeutralButton("Đặt lại") { _, _ ->
-                filterDaysOfWeek.clear()
-                filterDayOfMonth = null
-                filterMonth = null
-                filterYear = null
-                rebuildDateList(showEmptyToast = false)
-            }
-            .setPositiveButton("Áp dụng") { _, _ ->
-                val oldDays = filterDaysOfWeek.toSet()
-                val oldDay = filterDayOfMonth
-                val oldMonth = filterMonth
-                val oldYear = filterYear
+        fun syncControls() {
+            updatingChips = true
+            dlg.chipAllDays.isChecked = filterDaysOfWeek.isEmpty()
+            dayChips.forEach { (day, chip) -> chip.isChecked = day in filterDaysOfWeek }
+            dlg.spinnerDay.setSelection(filterDayOfMonth ?: 0)
+            dlg.spinnerMonth.setSelection(filterMonth?.plus(1) ?: 0)
+            dlg.spinnerYear.setSelection(filterYear?.let { years.indexOf(it) + 1 }?.coerceAtLeast(0) ?: 0)
+            updatingChips = false
+            binding.btnUndoDateFilter.isEnabled = filterHistory.isNotEmpty()
+        }
 
-                filterDaysOfWeek.clear()
-                dayChips.forEach { (dow, chip) ->
-                    if (chip.isChecked) filterDaysOfWeek.add(dow)
-                }
-                val dayPos = dlg.spinnerDay.selectedItemPosition
-                filterDayOfMonth = if (dayPos == 0) null else dayPos
-                val monthPos = dlg.spinnerMonth.selectedItemPosition
-                filterMonth = if (monthPos == 0) null else monthPos - 1
-                val yearPos = dlg.spinnerYear.selectedItemPosition
-                filterYear = if (yearPos == 0) null else years[yearPos - 1]
+        fun applyControls() {
+            if (updatingChips) return
+            val day = dlg.spinnerDay.selectedItemPosition
+            val month = dlg.spinnerMonth.selectedItemPosition
+            val year = dlg.spinnerYear.selectedItemPosition
+            val next = DateFilter(
+                dayChips.filterValues { it.isChecked }.keys.toSet(),
+                day.takeIf { it > 0 },
+                (month - 1).takeIf { month > 0 },
+                years.getOrNull(year - 1)
+            )
+            applyFilterImmediately(next)
+            binding.btnSelectOtherDate.text = "Thu gọn ▴"
+            binding.btnUndoDateFilter.isEnabled = filterHistory.isNotEmpty()
+        }
 
-                if (!rebuildDateList(showEmptyToast = true)) {
-                    filterDaysOfWeek.clear()
-                    filterDaysOfWeek.addAll(oldDays)
-                    filterDayOfMonth = oldDay
-                    filterMonth = oldMonth
-                    filterYear = oldYear
-                }
+        dayChips.values.forEach { chip ->
+            chip.setOnClickListener { applyControls() }
+        }
+        dlg.chipAllDays.setOnClickListener { applyControls() }
+        val selectionListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!updatingChips) applyControls()
             }
-            .show()
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        dlg.spinnerDay.onItemSelectedListener = selectionListener
+        dlg.spinnerMonth.onItemSelectedListener = selectionListener
+        dlg.spinnerYear.onItemSelectedListener = selectionListener
+        binding.btnResetDateFilter.setOnClickListener {
+            applyFilterImmediately(DateFilter(emptySet(), null, null, null))
+            syncControls()
+        }
+        binding.btnUndoDateFilter.setOnClickListener {
+            val previous = filterHistory.lastOrNull() ?: return@setOnClickListener
+            if (applyFilterImmediately(previous, remember = false)) filterHistory.removeAt(filterHistory.lastIndex)
+            syncControls()
+        }
+        binding.btnUndoDateFilter.isEnabled = filterHistory.isNotEmpty()
+        android.transition.TransitionManager.beginDelayedTransition(panel.parent as ViewGroup)
+        panel.visibility = View.VISIBLE
+        binding.btnSelectOtherDate.text = "Thu gọn ▴"
+    }
+
+    private fun closeDateFilter() {
+        android.transition.TransitionManager.beginDelayedTransition(binding.dateFilterPanel.parent as ViewGroup)
+        binding.dateFilterPanel.visibility = View.GONE
+        updateFilterButtonLabel()
     }
 
     private fun setupTimeSlots() {
@@ -500,7 +560,7 @@ class SingleBookingFragment : Fragment() {
 
     private fun setupListeners() {
         binding.btnSelectOtherDate.setOnClickListener {
-            showDateFilterDialog()
+            toggleDateFilter()
         }
 
         binding.btnContinue.setOnClickListener {
@@ -584,6 +644,7 @@ class SingleBookingFragment : Fragment() {
                 clearSlotSelection()
                 loadSlotAvailability()
                 updateSummary()
+                if (binding.dateFilterPanel.visibility == View.VISIBLE) closeDateFilter()
             }
         }
 

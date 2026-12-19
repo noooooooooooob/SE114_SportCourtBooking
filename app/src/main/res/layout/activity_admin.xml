@@ -187,6 +187,20 @@
                     android:inputType="textCapSentences|textMultiLine"
                     android:maxLength="1000" />
             </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Giảm giá theo buổi"
+                app:helperText="Ví dụ 5:5, 10:10 (từ 5 buổi giảm 5%)">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/facilityDiscounts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text"
+                    android:maxLength="200" />
+            </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCreateFacility"
                 style="@style/Widget.Smash.Button"

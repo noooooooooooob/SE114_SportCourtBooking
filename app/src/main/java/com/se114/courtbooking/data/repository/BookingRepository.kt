@@ -361,7 +361,11 @@ class BookingRepository(
                 totalAmount = totalAmount,
                 status = status,
                 bookingIds = childBookingIds,
-                createdAt = now
+                createdAt = now,
+                discountPercent = if (courtPrice * durationHours > 0)
+                    ((courtPrice * durationHours - pricePerSession) / (courtPrice * durationHours) * 100)
+                        .coerceIn(0.0, 100.0) else 0.0,
+                discountAmount = ((courtPrice * durationHours - pricePerSession) * sessionDates.size).coerceAtLeast(0.0)
             )
             batch.set(recurringRef, recurring)
 

@@ -252,6 +252,15 @@
                         android:layout_marginVertical="12dp"
                         android:background="#F3F4F6" />
 
+                    <TextView
+                        android:id="@+id/tvDiscountDetail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:textColor="#00875F"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
                     <!-- Tổng tiền -->
                     <LinearLayout
                         android:layout_width="match_parent"

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="DateFilterChip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/date_filter_chip_background</item>
+        <item name="android:textColor">@color/date_filter_chip_text</item>
+        <item name="chipStrokeColor">#D5E8E2</item>
+        <item name="chipStrokeWidth">1dp</item>
+    </style>
+</resources>

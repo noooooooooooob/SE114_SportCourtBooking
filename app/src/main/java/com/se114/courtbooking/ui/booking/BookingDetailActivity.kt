@@ -3,6 +3,7 @@ package com.se114.courtbooking.ui.booking
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +17,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.bumptech.glide.Glide
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
@@ -23,6 +26,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.model.RecurringBooking
+import com.se114.courtbooking.data.model.Review
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
 import com.se114.courtbooking.databinding.ItemRecurringSessionBinding
@@ -48,8 +52,10 @@ class BookingDetailActivity : AppCompatActivity() {
     private lateinit var sessionAdapter: RecurringSessionAdapter
     private var selectedRating = 0
     private var savedReview: BookingReview? = null
+    private var savedReviewCreatedAt: Timestamp? = null
     private lateinit var reviewStarViews: List<TextView>
     private val reviewStore = BookingReviewStore
+    private val auth by lazy { FirebaseAuth.getInstance() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -513,6 +519,10 @@ class BookingDetailActivity : AppCompatActivity() {
         }
         renderRatingSelection()
 
+        if (!isDemoBooking && bookingId.isNotBlank()) {
+            loadReviewFromFirestore()
+        }
+
         binding.btnEditReview.setOnClickListener {
             val review = savedReview ?: return@setOnClickListener
             selectedRating = review.rating
@@ -535,12 +545,110 @@ class BookingDetailActivity : AppCompatActivity() {
             }
             binding.etReviewComment.error = null
 
-            val review = BookingReview(selectedRating, comment)
-            reviewStore.save(bookingId, review)
-            savedReview = review
-            showSavedReview(review)
-            Toast.makeText(this, R.string.booking_review_demo_submitted, Toast.LENGTH_SHORT).show()
+            if (isDemoBooking || bookingId.isBlank()) {
+                val review = BookingReview(selectedRating, comment)
+                reviewStore.save(bookingId, review)
+                savedReview = review
+                showSavedReview(review)
+            } else {
+                saveReviewToFirestore(selectedRating, comment)
+            }
         }
+    }
+
+    private fun loadReviewFromFirestore() {
+        firestore.collection(COLLECTION_REVIEWS).document(bookingId).get()
+            .addOnSuccessListener { doc ->
+                if (!doc.exists() || isDestroyed || isFinishing) return@addOnSuccessListener
+                val rating = (doc.getDouble("rating") ?: 5.0).toInt().coerceIn(1, 5)
+                val comment = doc.getString("comment").orEmpty()
+                if (comment.isBlank()) return@addOnSuccessListener
+                savedReviewCreatedAt = doc.getTimestamp("createdAt")
+                val review = BookingReview(rating, comment)
+                reviewStore.save(bookingId, review)
+                savedReview = review
+                selectedRating = rating
+                binding.etReviewComment.setText(comment)
+                showSavedReview(review)
+                renderRatingSelection()
+            }
+    }
+
+    private fun saveReviewToFirestore(rating: Int, comment: String) {
+        val user = auth.currentUser
+        if (user == null) {
+            Toast.makeText(this, R.string.voyager_login_required, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (facilityId.isBlank()) {
+            Toast.makeText(this, R.string.booking_review_error, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        binding.btnSubmitReview.isEnabled = false
+        firestore.collection(COLLECTION_USERS).document(user.uid).get()
+            .continueWithTask { userTask ->
+                val customerName = userTask.takeIf { it.isSuccessful }?.result?.getString("fullName")
+                    ?.takeIf { it.isNotBlank() }
+                    ?: user.displayName?.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.profile_default_name)
+
+                val createdAt = savedReviewCreatedAt ?: Timestamp.now()
+                val reviewDoc = Review(
+                    id = bookingId,
+                    bookingId = bookingId,
+                    customerId = user.uid,
+                    customerName = customerName,
+                    facilityId = facilityId,
+                    rating = rating.toDouble(),
+                    comment = comment,
+                    createdAt = createdAt
+                )
+                savedReviewCreatedAt = createdAt
+                firestore.collection(COLLECTION_REVIEWS).document(bookingId).set(reviewDoc)
+            }
+            .addOnSuccessListener {
+                if (isDestroyed || isFinishing) return@addOnSuccessListener
+                binding.btnSubmitReview.isEnabled = true
+                val review = BookingReview(rating, comment)
+                reviewStore.save(bookingId, review)
+                savedReview = review
+                showSavedReview(review)
+                updateFacilityRating()
+            }
+            .addOnFailureListener {
+                if (isDestroyed || isFinishing) return@addOnFailureListener
+                binding.btnSubmitReview.isEnabled = true
+                Toast.makeText(this, R.string.booking_review_error, Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun updateFacilityRating() {
+        if (facilityId.isBlank()) return
+        firestore.collection(COLLECTION_REVIEWS)
+            .whereEqualTo("facilityId", facilityId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val ratings = snapshot.documents.mapNotNull { it.getDouble("rating") }
+                if (ratings.isEmpty()) return@addOnSuccessListener
+                val avg = kotlin.math.round((ratings.average()) * 10.0) / 10.0
+                val values = mapOf("ratingAvg" to avg, "ratingCount" to ratings.size)
+                val facilities = firestore.collection(COLLECTION_FACILITIES)
+                facilities.document(facilityId).get().addOnSuccessListener { document ->
+                    if (document.exists()) {
+                        document.reference.update(values)
+                            .addOnFailureListener { Log.w("BookingDetail", "Unable to update facility rating", it) }
+                    } else {
+                        facilities.whereEqualTo("id", facilityId).limit(1).get()
+                            .addOnSuccessListener { matches ->
+                                matches.documents.firstOrNull()?.reference?.update(values)
+                                    ?.addOnFailureListener { Log.w("BookingDetail", "Unable to update facility rating", it) }
+                            }
+                            .addOnFailureListener { Log.w("BookingDetail", "Unable to resolve facility", it) }
+                    }
+                }.addOnFailureListener { Log.w("BookingDetail", "Unable to resolve facility", it) }
+            }
+            .addOnFailureListener { Log.w("BookingDetail", "Unable to load reviews for rating", it) }
     }
 
     private fun renderRatingSelection() {
@@ -688,6 +796,8 @@ class BookingDetailActivity : AppCompatActivity() {
         private const val COLLECTION_BOOKINGS = "bookings"
         private const val COLLECTION_RECURRING_BOOKINGS = "recurring_bookings"
         private const val COLLECTION_FACILITIES = "facilities"
+        private const val COLLECTION_REVIEWS = "reviews"
+        private const val COLLECTION_USERS = "users"
 
         fun createIntent(
             context: Context,

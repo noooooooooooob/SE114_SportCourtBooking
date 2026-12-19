@@ -82,6 +82,8 @@
     <string name="booking_review_rating_required">Vui lòng chọn số sao đánh giá.</string>
     <string name="booking_review_comment_required">Vui lòng nhập bình luận.</string>
     <string name="booking_review_demo_submitted">Đánh giá đã được lưu trên thiết bị này.</string>
+    <string name="booking_review_submitted">Đã gửi đánh giá thành công.</string>
+    <string name="booking_review_error">Không thể lưu đánh giá. Vui lòng thử lại.</string>
     <string name="booking_review_star_accessibility">Chọn %1$d sao</string>
     <string name="booking_review_rating_prompt">Chạm vào sao để chấm điểm</string>
     <string name="booking_review_rating_selected">%1$d/5 sao</string>

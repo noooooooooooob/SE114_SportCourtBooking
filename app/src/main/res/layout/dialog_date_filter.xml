@@ -26,7 +26,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipAllDays"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/DateFilterChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
@@ -34,49 +34,49 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipT2"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/DateFilterChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="T2" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipT3"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/DateFilterChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="T3" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipT4"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/DateFilterChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="T4" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipT5"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/DateFilterChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="T5" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipT6"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/DateFilterChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="T6" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipT7"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/DateFilterChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="T7" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipCN"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/DateFilterChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="CN" />

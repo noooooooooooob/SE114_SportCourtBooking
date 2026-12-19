@@ -1,7 +1,9 @@
 package com.se114.courtbooking.ui.court
 
 import android.app.Activity
-import android.app.DatePickerDialog
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -37,6 +39,7 @@ class RecurringBookingFragment : Fragment() {
     private var facilityName: String = "SmashBadminton Center"
     private var facilityAddress: String = "123 Nguyễn Văn A, Quận 1"
     private var pricePerHour: Double = 80000.0
+    private var discounts: Map<Int, Double> = emptyMap()
     private var openTime: String = "06:00"
     private var closeTime: String = "22:00"
 
@@ -55,9 +58,9 @@ class RecurringBookingFragment : Fragment() {
 
     private val daysOfWeek = listOf(
         DayOfWeekItem(Calendar.MONDAY, "T2", "T2", "Thứ 2"),
-        DayOfWeekItem(Calendar.TUESDAY, "T3", "T3", "Thứ 3", isSelected = true),
+        DayOfWeekItem(Calendar.TUESDAY, "T3", "T3", "Thứ 3"),
         DayOfWeekItem(Calendar.WEDNESDAY, "T4", "T4", "Thứ 4"),
-        DayOfWeekItem(Calendar.THURSDAY, "T5", "T5", "Thứ 5", isSelected = true),
+        DayOfWeekItem(Calendar.THURSDAY, "T5", "T5", "Thứ 5"),
         DayOfWeekItem(Calendar.FRIDAY, "T6", "T6", "Thứ 6"),
         DayOfWeekItem(Calendar.SATURDAY, "T7", "T7", "Thứ 7"),
         DayOfWeekItem(Calendar.SUNDAY, "CN", "CN", "Chủ nhật")
@@ -79,6 +82,10 @@ class RecurringBookingFragment : Fragment() {
 
     private val startDateCal = Calendar.getInstance()
     private val endDateCal = Calendar.getInstance().apply { add(Calendar.MONTH, 1) }
+    private var calendarMonth = YearMonth.now()
+    private var selectingEnd = false
+    private var hasDateRange = false
+    private val vietnamZone = ZoneId.of("Asia/Ho_Chi_Minh")
 
     private val paymentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -99,6 +106,9 @@ class RecurringBookingFragment : Fragment() {
             pricePerHour = it.getDouble(ARG_FACILITY_PRICE, 80000.0)
             openTime = it.getString(ARG_OPEN_TIME).orEmpty().ifBlank { "06:00" }
             closeTime = it.getString(ARG_CLOSE_TIME).orEmpty().ifBlank { "22:00" }
+            discounts = it.getBundle(ARG_DISCOUNTS)?.let { bundle ->
+                bundle.keySet().mapNotNull { key -> key.toIntOrNull()?.let { it to bundle.getDouble(key) } }.toMap()
+            }.orEmpty()
         }
     }
 
@@ -152,6 +162,7 @@ class RecurringBookingFragment : Fragment() {
                 dayItem.isSelected = !dayItem.isSelected
                 updateDayItemView(itemBinding, dayItem.isSelected)
                 loadSlotAvailability()
+                renderMonthCalendar()
                 updateSummary()
             }
             binding.layoutDaysOfWeek.addView(itemBinding.root)
@@ -201,7 +212,7 @@ class RecurringBookingFragment : Fragment() {
         val weekdayCodes = daysOfWeek.filter { it.isSelected }.map { it.code }
         val requestId = ++availabilityRequestId
 
-        if (weekdayCodes.isEmpty()) {
+        if (weekdayCodes.isEmpty() || !hasDateRange || selectingEnd) {
             allSlots.forEach { it.isBooked = false }
             if (::slotAdapter.isInitialized) slotAdapter.notifyDataSetChanged()
             return
@@ -297,51 +308,63 @@ class RecurringBookingFragment : Fragment() {
     }
 
     private fun setupDateRangePickers() {
-        val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-        binding.tvStartDate.text = dateFormat.format(startDateCal.time)
-        binding.tvEndDate.text = dateFormat.format(endDateCal.time)
-
-        binding.btnStartDate.setOnClickListener {
-            val picker = DatePickerDialog(
-                requireContext(),
-                { _, y, m, d ->
-                    startDateCal.set(y, m, d)
-                    if (endDateCal.before(startDateCal)) {
-                        endDateCal.time = startDateCal.time
-                        endDateCal.add(Calendar.MONTH, 1)
-                        binding.tvEndDate.text = dateFormat.format(endDateCal.time)
-                    }
-                    binding.tvStartDate.text = dateFormat.format(startDateCal.time)
-                    loadSlotAvailability()
-                    updateSummary()
-                },
-                startDateCal.get(Calendar.YEAR),
-                startDateCal.get(Calendar.MONTH),
-                startDateCal.get(Calendar.DAY_OF_MONTH)
-            )
-            picker.datePicker.minDate = System.currentTimeMillis() - 1000L
-            picker.show()
+        calendarMonth = YearMonth.from(startDateCal.toInstant().atZone(vietnamZone))
+        binding.btnPreviousMonth.setOnClickListener { changeCalendarMonth(-1) }
+        binding.btnNextMonth.setOnClickListener { changeCalendarMonth(1) }
+        binding.monthCalendar.onMonthSwiped = { changeCalendarMonth(it) }
+        binding.monthCalendar.onDateSelected = { date ->
+            if (!selectingEnd) {
+                startDateCal.set(date.year, date.monthValue - 1, date.dayOfMonth)
+                endDateCal.time = startDateCal.time
+                hasDateRange = true
+                selectingEnd = true
+            } else {
+                val start = calendarDate(startDateCal)
+                if (date.isBefore(start)) {
+                    startDateCal.set(date.year, date.monthValue - 1, date.dayOfMonth)
+                    endDateCal.time = java.util.Date.from(start.atStartOfDay(vietnamZone).toInstant())
+                } else {
+                    endDateCal.set(date.year, date.monthValue - 1, date.dayOfMonth)
+                }
+                selectingEnd = false
+            }
+            renderMonthCalendar()
+            loadSlotAvailability()
+            updateSummary()
         }
+        renderMonthCalendar()
+    }
 
-        binding.btnEndDate.setOnClickListener {
-            val picker = DatePickerDialog(
-                requireContext(),
-                { _, y, m, d ->
-                    endDateCal.set(y, m, d)
-                    binding.tvEndDate.text = dateFormat.format(endDateCal.time)
-                    loadSlotAvailability()
-                    updateSummary()
-                },
-                endDateCal.get(Calendar.YEAR),
-                endDateCal.get(Calendar.MONTH),
-                endDateCal.get(Calendar.DAY_OF_MONTH)
-            )
-            picker.datePicker.minDate = startDateCal.timeInMillis
-            picker.show()
+    private fun calendarDate(calendar: Calendar): LocalDate = calendar.toInstant().atZone(vietnamZone).toLocalDate()
+
+    private fun changeCalendarMonth(amount: Long) {
+        val next = calendarMonth.plusMonths(amount)
+        if (next.isBefore(YearMonth.now(vietnamZone))) return
+        calendarMonth = next
+        renderMonthCalendar()
+    }
+
+    private fun renderMonthCalendar() {
+        val b = _binding ?: return
+        b.tvCalendarMonth.text = "Tháng ${calendarMonth.monthValue} / ${calendarMonth.year}"
+        b.btnPreviousMonth.isEnabled = calendarMonth.isAfter(YearMonth.now(vietnamZone))
+        val start = calendarDate(startDateCal)
+        val end = calendarDate(endDateCal)
+        b.monthCalendar.display(
+            calendarMonth, start.takeIf { hasDateRange }, end.takeIf { hasDateRange && !selectingEnd },
+            daysOfWeek.filter { it.isSelected }.map { it.dayNumber }.toSet()
+        )
+        val format = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        b.tvCalendarRange.text = when {
+            !hasDateRange -> "Chưa chọn thời gian áp dụng"
+            selectingEnd -> "${start.format(format)} · Chọn ngày kết thúc"
+            else -> "${start.format(format)} – ${end.format(format)}"
         }
     }
 
+
     private fun countSessionsInRange(): Int {
+        if (!hasDateRange || selectingEnd) return 0
         val selectedDayNumbers = daysOfWeek.filter { it.isSelected }.map { it.dayNumber }.toSet()
         if (selectedDayNumbers.isEmpty()) return 0
 
@@ -373,6 +396,9 @@ class RecurringBookingFragment : Fragment() {
             selectedDays.joinToString(" và ") + " hằng tuần"
         }
 
+        val sessions = countSessionsInRange()
+        val discount = discountFor(sessions)
+        binding.tvSummaryDiscount.text = if (discount > 0) "Giảm ${formatPercent(discount)}% · $sessions buổi" else "Chưa áp dụng giảm giá"
         if (selectedSlotIndices.isEmpty()) {
             binding.tvSummaryTimeRange.text = "-- : --"
             binding.tvSummaryPrice.text = "0đ"
@@ -383,11 +409,22 @@ class RecurringBookingFragment : Fragment() {
             val hoursPerDay = slotCount * 0.5
             binding.tvSummaryTimeRange.text = "${first.startTime} – ${last.endTime} ($slotCount khung)"
 
-            val totalSessions = countSessionsInRange()
-            val totalPrice = totalSessions * (hoursPerDay * pricePerHour)
+            val totalPrice = sessions * discountedSessionPrice(hoursPerDay, discount)
             binding.tvSummaryPrice.text = "%,.0fđ".format(totalPrice)
         }
     }
+
+    private fun discountFor(sessions: Int): Double = discounts.entries
+        .filter { it.key > 0 && it.key <= sessions && it.value in 0.0..100.0 }
+        .maxByOrNull { it.key }?.value ?: 0.0
+
+    private fun discountedSessionPrice(hours: Double, percent: Double): Double =
+        kotlin.math.round(hours * pricePerHour * (1 - percent / 100))
+
+    private fun formatPercent(value: Double): String =
+        java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN")).apply {
+            maximumFractionDigits = 2
+        }.format(value)
 
     private fun toIsoDate(cal: Calendar): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
@@ -404,6 +441,10 @@ class RecurringBookingFragment : Fragment() {
             val selectedDays = daysOfWeek.filter { it.isSelected }
             if (selectedDays.isEmpty()) {
                 Toast.makeText(requireContext(), "Vui lòng chọn ít nhất 1 ngày trong tuần!", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (!hasDateRange || selectingEnd) {
+                Toast.makeText(requireContext(), "Vui lòng chọn ngày bắt đầu và kết thúc!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (selectedSlotIndices.isEmpty()) {
@@ -428,7 +469,7 @@ class RecurringBookingFragment : Fragment() {
             val first = allSlots[selectedSlotIndices.first()]
             val last = allSlots[selectedSlotIndices.last()]
             val durationHours = selectedSlotIndices.size * 0.5
-            val pricePerSession = durationHours * pricePerHour
+            val pricePerSession = discountedSessionPrice(durationHours, discountFor(totalSessions))
             val totalAmount = totalSessions * pricePerSession
             val weekdayCodes = selectedDays.map { it.code }
             val startIso = toIsoDate(startDateCal)
@@ -546,6 +587,7 @@ class RecurringBookingFragment : Fragment() {
         private const val ARG_FACILITY_PRICE = "FACILITY_PRICE"
         private const val ARG_OPEN_TIME = "OPEN_TIME"
         private const val ARG_CLOSE_TIME = "CLOSE_TIME"
+        private const val ARG_DISCOUNTS = "DISCOUNTS"
 
         fun newInstance(
             facilityId: String?,
@@ -553,7 +595,8 @@ class RecurringBookingFragment : Fragment() {
             address: String,
             price: Double,
             openTime: String = "06:00",
-            closeTime: String = "22:00"
+            closeTime: String = "22:00",
+            discounts: Map<Int, Double> = emptyMap()
         ): RecurringBookingFragment {
             return RecurringBookingFragment().apply {
                 arguments = Bundle().apply {
@@ -563,6 +606,9 @@ class RecurringBookingFragment : Fragment() {
                     putDouble(ARG_FACILITY_PRICE, price)
                     putString(ARG_OPEN_TIME, openTime)
                     putString(ARG_CLOSE_TIME, closeTime)
+                    putBundle(ARG_DISCOUNTS, Bundle().apply {
+                        discounts.forEach { (count, percent) -> putDouble(count.toString(), percent) }
+                    })
                 }
             }
         }
