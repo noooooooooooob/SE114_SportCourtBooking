@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.InsetDrawable
 import android.net.Uri
 import android.util.AtomicFile
+import android.util.Base64
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.util.tryWrite
@@ -15,22 +16,30 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 internal fun Context.avatarFile(uid: String) = File(noBackupFilesDir, "avatar_${Uri.encode(uid)}.jpg")
 
-internal fun ImageView.showProfileAvatar(user: FirebaseUser) {
+internal fun ImageView.showProfileAvatar(user: FirebaseUser, avatarBase64: String? = null) {
     val icon = ContextCompat.getDrawable(context, R.drawable.ic_person)!!.mutate()
     icon.setTint(ContextCompat.getColor(context, R.color.court_accent))
     val placeholder = InsetDrawable(icon, 0.21f)
+    val remoteBytes = avatarBase64?.takeIf { it.isNotBlank() }?.let {
+        runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull()
+    }
     val file = context.avatarFile(user.uid)
-    val photo = if (file.isFile) file else user.photoUrl?.takeIf { it.scheme == "https" }
+    val photo: Any? = remoteBytes
+        ?: if (file.isFile) file
+        else user.photoUrl?.takeIf { it.scheme == "https" }
     Glide.with(this)
         .load(photo)
         .circleCrop()
@@ -67,7 +76,7 @@ internal class ProfileAvatarModel(application: Application) : AndroidViewModel(a
     }
 }
 
-// Copy the cropped photo while the picker grant is valid. Never keep the original or its metadata.
+// Copy the cropped photo while the picker grant is valid, upload to Firestore, and keep a local cache.
 internal fun Context.saveProfileAvatar(uid: String, uri: Uri) {
     val glide = Glide.with(applicationContext)
     val request = glide.asBitmap()
@@ -76,11 +85,23 @@ internal fun Context.saveProfileAvatar(uid: String, uri: Uri) {
         .disallowHardwareConfig()
         .diskCacheStrategy(DiskCacheStrategy.NONE)
         .skipMemoryCache(true)
-        .submit(512, 512)
+        .submit(256, 256)
     try {
         val bitmap = request.get()
+        val stream = ByteArrayOutputStream()
+        check(bitmap.compress(Bitmap.CompressFormat.JPEG, 80, stream))
+        val bytes = stream.toByteArray()
+        val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+
+        Tasks.await(
+            FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(uid)
+                .update("avatarBase64", base64)
+        )
+
         AtomicFile(avatarFile(uid)).tryWrite { output ->
-            check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
+            output.write(bytes)
         }
     } finally {
         glide.clear(request)

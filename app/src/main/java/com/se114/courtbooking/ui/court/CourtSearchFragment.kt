@@ -56,6 +56,7 @@ class CourtSearchFragment : Fragment() {
     private var availableIds: Set<String>? = null
     private var resultsReady = false
     private var searchRequest = 0
+    private var resumedOnce = false
 
     private var district: String? = null
     private var date: LocalDate? = null
@@ -151,6 +152,12 @@ class CourtSearchFragment : Fragment() {
                     )
                 }
             }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (resumedOnce && _header != null) loadFacilities()
+        resumedOnce = true
     }
 
     private fun applySearch() {
@@ -392,6 +399,7 @@ class CourtSearchFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        resumedOnce = false
         locationRequest?.cancel()
         _header = null
         _binding = null

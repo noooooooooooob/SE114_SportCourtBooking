@@ -165,6 +165,45 @@
                 android:paddingHorizontal="16dp"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
+            <LinearLayout
+                android:id="@+id/dateFilterPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_date_filter_panel"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <include
+                    android:id="@+id/dateFilterFields"
+                    layout="@layout/dialog_date_filter" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="end|center_vertical"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnResetDateFilter"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:textColor="#008060"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Đặt lại" />
+
+                    <Button
+                        android:id="@+id/btnUndoDateFilter"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#008060"
+                        android:text="Hoàn tác" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- Mục 2: Chọn khung giờ -->
             <LinearLayout
                 android:layout_width="match_parent"

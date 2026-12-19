@@ -7,5 +7,6 @@ data class User(
     val fullName: String = "",
     val email: String = "",
     val phone: String = "",
+    val avatarBase64: String = "",
     val role: Role = Role.CUSTOMER
 )

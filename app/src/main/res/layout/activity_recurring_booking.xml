@@ -213,137 +213,81 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 2 Card chọn Ngày bắt đầu và Ngày kết thúc -->
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="10dp"
-                android:orientation="horizontal">
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#D5E8E2"
+                app:strokeWidth="1dp">
 
-                <!-- Ngày bắt đầu -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnStartDate"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="#E5E7EB"
-                    app:strokeWidth="1dp">
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="12dp">
+                        android:orientation="horizontal">
 
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_calendar"
-                            app:tint="#00B578" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Ngày bắt đầu"
-                                android:textColor="#6B7280"
-                                android:textSize="11sp" />
-
-                            <TextView
-                                android:id="@+id/tvStartDate"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:textColor="#111827"
-                                android:textSize="13sp"
-                                android:textStyle="bold"
-                                tools:text="16/11/2026" />
-                        </LinearLayout>
+                        <Button
+                            android:id="@+id/btnPreviousMonth"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:text="‹"
+                            android:textColor="#008060"
+                            android:textSize="26sp" />
 
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:id="@+id/tvCalendarMonth"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:text=">"
-                            android:textColor="#9CA3AF" />
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:textColor="#111827"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnNextMonth"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:text="›"
+                            android:textColor="#008060"
+                            android:textSize="26sp" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
 
-                <!-- Ngày kết thúc -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnEndDate"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="#E5E7EB"
-                    app:strokeWidth="1dp">
+                    <com.se114.courtbooking.ui.court.MonthCalendarView
+                        android:id="@+id/monthCalendar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tvCalendarRange"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="12dp">
+                        android:layout_marginTop="8dp"
+                        android:textColor="#008060"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_calendar"
-                            app:tint="#00B578" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Ngày kết thúc"
-                                android:textColor="#6B7280"
-                                android:textSize="11sp" />
-
-                            <TextView
-                                android:id="@+id/tvEndDate"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:textColor="#111827"
-                                android:textSize="13sp"
-                                android:textStyle="bold"
-                                tools:text="16/12/2026" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text=">"
-                            android:textColor="#9CA3AF" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Màu xanh đánh dấu ngày đặt theo thứ đã chọn. Vuốt để đổi tháng. Chạm hai ngày để chọn khoảng áp dụng."
+                        android:textColor="#64748B"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
             <!-- Mục 4: Tóm tắt lịch đặt -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -473,6 +417,14 @@
                                 android:textSize="16sp"
                                 android:textStyle="bold"
                                 tools:text="160.000đ" />
+
+                            <TextView
+                                android:id="@+id/tvSummaryDiscount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="#008060"
+                                android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>

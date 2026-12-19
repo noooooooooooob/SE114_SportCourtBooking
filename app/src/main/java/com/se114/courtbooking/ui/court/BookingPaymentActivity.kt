@@ -10,7 +10,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.bumptech.glide.Glide
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.app.Dialog
+import android.view.Window
+import android.view.WindowManager
 import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
@@ -114,6 +118,13 @@ class BookingPaymentActivity : AppCompatActivity() {
         }
 
         binding.tvTotalAmount.text = formatMoney(totalAmount)
+        val originalTotal = courtPrice * durationHours * totalSessions
+        val saving = (originalTotal - totalAmount).coerceAtLeast(0.0)
+        binding.tvDiscountDetail.visibility = if (isRecurring && saving > 0) View.VISIBLE else View.GONE
+        if (isRecurring && saving > 0 && originalTotal > 0) {
+            val percent = formatNumber(saving / originalTotal * 100)
+            binding.tvDiscountDetail.text = "Trước giảm: ${formatMoney(originalTotal)}\nGiảm $percent%: −${formatMoney(saving)}"
+        }
     }
 
     private fun bindQrCard() {
@@ -228,10 +239,15 @@ class BookingPaymentActivity : AppCompatActivity() {
                 "Tổng tiền: ${formatMoney(booking.totalAmount)}\n" +
                 "Thanh toán: $paymentLabel"
 
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setView(dlgBinding.root)
-            .setCancelable(false)
-            .create()
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(dlgBinding.root)
+        dialog.setCancelable(false)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.55f)
+        }
 
         dlgBinding.btnViewBookingDetail.setOnClickListener {
             dialog.dismiss()
@@ -246,6 +262,9 @@ class BookingPaymentActivity : AppCompatActivity() {
             finish()
         }
         dialog.show()
+        val width = (resources.displayMetrics.widthPixels - 32 * resources.displayMetrics.density).toInt()
+            .coerceAtMost((420 * resources.displayMetrics.density).toInt())
+        dialog.window?.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
     }
 
     private fun formatMoney(amount: Double): String {

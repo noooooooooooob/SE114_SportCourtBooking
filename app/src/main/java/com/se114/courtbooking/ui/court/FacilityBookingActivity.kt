@@ -43,10 +43,16 @@ class FacilityBookingActivity : AppCompatActivity() {
         val ratingCount = intent.getIntExtra(EXTRA_RATING_COUNT, 0)
         val images = intent.getStringArrayListExtra(EXTRA_IMAGES).orEmpty()
         val amenities = intent.getStringArrayListExtra(EXTRA_AMENITIES).orEmpty()
+        val amenityImages = intent.getBundleExtra(EXTRA_AMENITY_IMAGES)?.let { bundle ->
+            bundle.keySet().associateWith { bundle.getStringArrayList(it).orEmpty() }
+        }.orEmpty()
+        val discounts = intent.getBundleExtra(EXTRA_DISCOUNTS)?.let { bundle ->
+            bundle.keySet().mapNotNull { key -> key.toIntOrNull()?.let { it to bundle.getDouble(key) } }.toMap()
+        }.orEmpty()
 
         setupViewPager(
             facilityId, facilityName, facilityAddress, facilityPrice,
-            openTime, closeTime, description, ratingAvg, ratingCount, images, amenities
+            openTime, closeTime, description, ratingAvg, ratingCount, images, amenities, amenityImages, discounts
         )
         setupBottomNavClick()
         binding.btnBack.setOnClickListener {
@@ -65,11 +71,13 @@ class FacilityBookingActivity : AppCompatActivity() {
         ratingAvg: Double,
         ratingCount: Int,
         images: List<String>,
-        amenities: List<String>
+        amenities: List<String>,
+        amenityImages: Map<String, List<String>>,
+        discounts: Map<Int, Double>
     ) {
         binding.bookingViewPager.adapter = FacilityBookingPagerAdapter(
             this, facilityId, facilityName, facilityAddress, facilityPrice,
-            openTime, closeTime, description, ratingAvg, ratingCount, images, amenities
+            openTime, closeTime, description, ratingAvg, ratingCount, images, amenities, amenityImages, discounts
         )
         // Tắt vuốt ngang ở ViewPager ngoài để vuốt 4 ảnh banner ở màn Chi tiết không bị đụng
         binding.bookingViewPager.isUserInputEnabled = false
@@ -125,6 +133,8 @@ class FacilityBookingActivity : AppCompatActivity() {
         const val EXTRA_RATING_COUNT = "FACILITY_RATING_COUNT"
         const val EXTRA_IMAGES = "FACILITY_IMAGES"
         const val EXTRA_AMENITIES = "FACILITY_AMENITIES"
+        const val EXTRA_AMENITY_IMAGES = "FACILITY_AMENITY_IMAGES"
+        const val EXTRA_DISCOUNTS = "FACILITY_DISCOUNTS"
 
         fun createIntent(context: Context, facility: Facility): Intent =
             Intent(context, FacilityBookingActivity::class.java).apply {
@@ -139,6 +149,12 @@ class FacilityBookingActivity : AppCompatActivity() {
                 putExtra(EXTRA_CLOSE_TIME, facility.closeTime)
                 putStringArrayListExtra(EXTRA_IMAGES, ArrayList(facility.images))
                 putStringArrayListExtra(EXTRA_AMENITIES, ArrayList(facility.amenities))
+                putExtra(EXTRA_AMENITY_IMAGES, Bundle().apply {
+                    facility.amenityImages.forEach { (name, urls) -> putStringArrayList(name, ArrayList(urls)) }
+                })
+                putExtra(EXTRA_DISCOUNTS, Bundle().apply {
+                    facility.discounts.forEach { (count, percent) -> putDouble(count.toString(), percent) }
+                })
             }
     }
 }

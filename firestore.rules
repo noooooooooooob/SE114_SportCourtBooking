@@ -24,17 +24,26 @@ service cloud.firestore {
         request.resource.data.id == uid &&
         request.resource.data.role == 'CUSTOMER';
       allow update: if isOwner(uid) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'favoriteFacilities']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'favoriteFacilities', 'avatarBase64']) &&
         text(request.resource.data.fullName, 80) &&
         request.resource.data.get('phone', '') is string &&
         request.resource.data.get('phone', '').size() <= 20 &&
-        request.resource.data.get('favoriteFacilities', []) is list;
+        request.resource.data.get('favoriteFacilities', []) is list &&
+        request.resource.data.get('avatarBase64', '') is string &&
+        request.resource.data.get('avatarBase64', '').size() <= 200000;
     }
 
     match /facilities/{facilityId} {
       allow read: if signedIn() && (resource.data.status == 'ACTIVE' || isAdmin());
       allow create: if isAdmin() && validFacility(facilityId) &&
         getAfter(/databases/$(database)/documents/courts/$(facilityId + '_1')).data.facilityId == facilityId;
+      allow update: if signedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingAvg', 'ratingCount']) &&
+        request.resource.data.ratingAvg is number &&
+        request.resource.data.ratingAvg >= 0 &&
+        request.resource.data.ratingAvg <= 5 &&
+        request.resource.data.ratingCount is number &&
+        request.resource.data.ratingCount >= 0;
     }
 
     function validFacility(id) {
@@ -89,6 +98,23 @@ service cloud.firestore {
         request.resource.data.totalAmount > 0;
       allow update: if isOwner(resource.data.customerId) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'startDate', 'endDate']);
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if signedIn();
+      allow create: if isOwner(request.resource.data.customerId) &&
+        request.resource.data.rating is number &&
+        request.resource.data.rating >= 1 &&
+        request.resource.data.rating <= 5 &&
+        text(request.resource.data.comment, 1000) &&
+        text(request.resource.data.facilityId, 100);
+      allow update: if isOwner(resource.data.customerId) &&
+        isOwner(request.resource.data.customerId) &&
+        request.resource.data.rating is number &&
+        request.resource.data.rating >= 1 &&
+        request.resource.data.rating <= 5 &&
+        text(request.resource.data.comment, 1000) &&
+        text(request.resource.data.facilityId, 100);
     }
   }
 }

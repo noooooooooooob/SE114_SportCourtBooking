@@ -1,6 +1,7 @@
 package com.se114.courtbooking.data.repository
 
 import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import com.se114.courtbooking.data.model.Court
@@ -14,7 +15,7 @@ class FacilityRepository(
         require(courtCount in 1..MAX_COURTS)
         val facilityRef = firestore.collection("facilities").document()
         val batch = firestore.batch()
-        batch.set(facilityRef, facility.copy(id = facilityRef.id))
+        batch.set(facilityRef, facility.copy(id = facilityRef.id).toFirestore())
         for (number in 1..courtCount) {
             val courtId = "${facilityRef.id}_$number"
             val court = Court(
@@ -31,11 +32,35 @@ class FacilityRepository(
         firestore.collection("facilities")
             .whereEqualTo("status", "ACTIVE")
             .get()
-            .continueWith { task ->
-                task.result.documents.mapNotNull { document ->
-                    document.toObject(Facility::class.java)?.apply {
-                        id = id.ifBlank { document.id }
-                    }
+            .continueWithTask { task ->
+                if (!task.isSuccessful) {
+                    return@continueWithTask Tasks.forException<List<Facility>>(
+                        task.exception ?: IllegalStateException("Không tải được danh sách cơ sở")
+                    )
+                }
+                val facilities = task.result.documents.mapNotNull { document ->
+                    document.data?.let { Facility.fromDocument(document.id, it) }
+                }
+                if (facilities.isEmpty()) return@continueWithTask Tasks.forResult(facilities)
+
+                // Reviews are the source of truth, including edits to existing reviews.
+                val ratings = facilities.map { facility ->
+                    firestore.collection("reviews")
+                        .whereEqualTo("facilityId", facility.id)
+                        .get()
+                        .continueWith { reviewTask ->
+                            if (!reviewTask.isSuccessful) return@continueWith facility
+                            val values = reviewTask.result.documents.mapNotNull {
+                                (it.get("rating") as? Number)?.toDouble()?.takeIf { rating -> rating in 1.0..5.0 }
+                            }
+                            facility.copy(
+                                ratingAvg = if (values.isEmpty()) 0.0 else kotlin.math.round(values.average() * 10) / 10,
+                                ratingCount = values.size
+                            )
+                        }
+                }
+                Tasks.whenAllSuccess<Facility>(ratings).continueWith { results ->
+                    results.result.toList()
                 }
             }
 

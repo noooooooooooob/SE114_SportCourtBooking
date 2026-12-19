@@ -4,26 +4,18 @@ import android.app.Activity
 import android.content.ContentResolver
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputFilter
-import android.text.InputType
 import android.view.View
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
-import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
@@ -34,7 +26,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
     private var listener: ListenerRegistration? = null
-    private var dialog: AlertDialog? = null
     private val avatar by lazy { ViewModelProvider(this)[ProfileAvatarModel::class.java] }
     private var pickingForUid: String? = null
     private val pickAvatar = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -56,14 +47,17 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         val user = auth.currentUser
         binding.profileEmail.text = user?.email.orEmpty()
         binding.profileEmail.isVisible = !user?.email.isNullOrBlank()
-        binding.btnChangePassword.isEnabled = user?.email != null
+        binding.btnChangePassword.isEnabled = !user?.email.isNullOrBlank()
+        updatePasswordButton(binding, user)
         binding.profileCard.isEnabled = user != null
         binding.btnEditProfile.isEnabled = user != null
         binding.btnFavorites.isEnabled = user != null
         binding.btnEditProfile.setOnClickListener {
             startActivity(Intent(requireContext(), EditProfileActivity::class.java))
         }
-        binding.btnChangePassword.setOnClickListener { changePassword() }
+        binding.btnChangePassword.setOnClickListener {
+            startActivity(Intent(requireContext(), AccountPasswordActivity::class.java))
+        }
         binding.btnFavorites.setOnClickListener {
             favorites.launch(Intent(requireContext(), FavoritesActivity::class.java))
         }
@@ -111,6 +105,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             }
             binding.profileName.text = snapshot.getString("fullName")?.takeIf { it.isNotBlank() }
                 ?: getString(R.string.profile_default_name)
+            binding.profileAvatar.showProfileAvatar(user, snapshot.getString("avatarBase64"))
         }
     }
 
@@ -120,70 +115,17 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         outState.putBoolean(AVATAR_EXPANDED, view?.findViewById<View>(R.id.avatarActions)?.isVisible == true)
     }
 
-    private fun changePassword() {
-        val user = auth.currentUser ?: return
-        val email = user.email ?: return
-        val content = form()
-        val passwordType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        val current = field(content, R.string.profile_current_password, passwordType, 256)
-        val next = field(content, R.string.profile_new_password, passwordType, 256)
-        val confirm = field(content, R.string.profile_confirm_password, passwordType, 256)
-        showForm(R.string.profile_password, content) { form, save ->
-            val oldPassword = current.text.toString()
-            val newPassword = next.text.toString()
-            if (oldPassword.isEmpty() || newPassword.length < 6 || newPassword != confirm.text.toString()) {
-                notify(R.string.profile_password_invalid)
-                return@showForm
-            }
-            save.isEnabled = false
-            user.reauthenticate(EmailAuthProvider.getCredential(email, oldPassword))
-                .onSuccessTask { user.updatePassword(newPassword) }
-                .addOnCompleteListener { task ->
-                    if (!form.isShowing) return@addOnCompleteListener
-                    save.isEnabled = true
-                    if (task.isSuccessful) form.dismiss()
-                    notify(if (task.isSuccessful) R.string.profile_password_updated else R.string.profile_password_error)
-                }
-        }
+    override fun onResume() {
+        super.onResume()
+        val root = view ?: return
+        updatePasswordButton(FragmentProfileBinding.bind(root), auth.currentUser)
     }
 
-    private fun form(): LinearLayout = LinearLayout(requireContext()).apply {
-        orientation = LinearLayout.VERTICAL
-        val padding = (24 * resources.displayMetrics.density).toInt()
-        setPadding(padding, 0, padding, padding / 2)
-    }
-
-    private fun field(form: LinearLayout, @StringRes title: Int, type: Int, limit: Int): TextInputEditText {
-        val container = TextInputLayout(form.context).apply {
-            hint = getString(title)
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-        }
-        val input = TextInputEditText(container.context).apply {
-            inputType = type
-            setSingleLine()
-            isSaveEnabled = false
-            filters = arrayOf(InputFilter.LengthFilter(limit))
-        }
-        container.addView(input)
-        form.addView(container, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = (10 * resources.displayMetrics.density).toInt()
-        })
-        return input
-    }
-
-    private fun showForm(
-        @StringRes title: Int, content: LinearLayout, onSubmit: (AlertDialog, View) -> Unit
-    ) {
-        val scroll = ScrollView(requireContext()).apply { addView(content) }
-        val form = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(title)
-            .setView(scroll)
-            .setNegativeButton(R.string.court_search_cancel, null)
-            .setPositiveButton(R.string.voyager_save, null)
-            .show()
-        val save = form.getButton(AlertDialog.BUTTON_POSITIVE)
-        save.setOnClickListener { onSubmit(form, save) }
-        dialog = form
+    private fun updatePasswordButton(binding: FragmentProfileBinding, user: FirebaseUser?) {
+        binding.btnChangePassword.setText(
+            if (AccountPasswordActivity.hasPasswordProvider(user)) R.string.profile_password
+            else R.string.profile_add_password
+        )
     }
 
     private fun notify(@StringRes message: Int) {
@@ -191,8 +133,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     }
 
     override fun onDestroyView() {
-        dialog?.dismiss()
-        dialog = null
         listener?.remove()
         listener = null
         super.onDestroyView()
