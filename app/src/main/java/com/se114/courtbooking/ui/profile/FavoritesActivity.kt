@@ -2,7 +2,6 @@ package com.se114.courtbooking.ui.profile
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -21,6 +20,7 @@ import com.se114.courtbooking.databinding.ActivityFavoritesBinding
 import com.se114.courtbooking.ui.court.FacilityAdapter
 import com.se114.courtbooking.ui.court.FacilityBookingActivity
 import com.se114.courtbooking.ui.court.FacilityResult
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class FavoritesActivity : AppCompatActivity() {
     private lateinit var binding: ActivityFavoritesBinding
@@ -34,7 +34,7 @@ class FavoritesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableNightEdgeToEdge()
         binding = ActivityFavoritesBinding.inflate(layoutInflater)
         setContentView(binding.root)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->

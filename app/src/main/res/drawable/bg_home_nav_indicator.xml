@@ -1,5 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/smash_primary" />
-    <corners android:radius="@dimen/home_dp_3" />
-</shape>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="oval">
+            <gradient android:angle="315" android:startColor="#A4FFC2" android:endColor="@color/night_accent" />
+            <stroke android:width="3dp" android:color="@color/night_canvas" />
+        </shape>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

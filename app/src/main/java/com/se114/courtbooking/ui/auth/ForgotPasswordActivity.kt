@@ -8,6 +8,8 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.se114.courtbooking.databinding.ActivityForgotPasswordBinding
+import com.se114.courtbooking.utils.applyFormInsets
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class ForgotPasswordActivity : AppCompatActivity() {
 
@@ -16,8 +18,10 @@ class ForgotPasswordActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableNightEdgeToEdge()
         binding = ActivityForgotPasswordBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.applyFormInsets()
 
         val prefilledEmail = intent.getStringExtra(EXTRA_EMAIL).orEmpty()
         if (prefilledEmail.isNotBlank()) {

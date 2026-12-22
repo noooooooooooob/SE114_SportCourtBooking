@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="booking_previous_month">Tháng trước</string>
+    <string name="booking_next_month">Tháng sau</string>
+    <string name="booking_payment_qr">Mã QR chuyển khoản</string>
+</resources>

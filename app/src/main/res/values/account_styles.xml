@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.Smash.FormField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="boxBackgroundColor">@color/night_surface</item>
+        <item name="boxStrokeColor">@color/form_field_stroke</item>
+        <item name="android:textColorHint">@color/home_muted</item>
+        <item name="hintTextColor">@color/night_accent</item>
+        <item name="errorTextColor">@color/night_danger</item>
+        <item name="helperTextTextColor">@color/home_muted</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+    </style>
+
+    <style name="Widget.Smash.AuthField" parent="Widget.Smash.FormField">
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="hintEnabled">false</item>
+        <item name="startIconTint">@color/night_accent</item>
+        <item name="endIconTint">@color/home_muted</item>
+    </style>
+
+    <style name="Widget.Smash.FormSubmit" parent="NightPrimaryButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Widget.Smash.AccountCard" parent="NightCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="cardCornerRadius">22dp</item>
+    </style>
+</resources>

@@ -2,14 +2,10 @@ package com.se114.courtbooking.ui.profile
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModel
 import com.google.android.gms.tasks.Task
@@ -19,6 +15,8 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.databinding.ActivityEditProfileBinding
+import com.se114.courtbooking.utils.applyFormInsets
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class EditProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEditProfileBinding
@@ -35,15 +33,11 @@ class EditProfileActivity : AppCompatActivity() {
             return
         }
         profile = FirebaseFirestore.getInstance().collection("users").document(user.uid)
-        enableEdgeToEdge()
+        enableNightEdgeToEdge()
         binding = ActivityEditProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.updatePadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            insets
-        }
+        binding.root.applyFormInsets()
+
         binding.profileAvatar.showProfileAvatar(user)
         binding.accountCard.isVisible = !user.email.isNullOrBlank()
         binding.profileEmail.text = user.email

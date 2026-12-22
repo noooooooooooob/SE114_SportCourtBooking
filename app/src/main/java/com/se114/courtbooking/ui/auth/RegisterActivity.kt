@@ -5,9 +5,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.se114.courtbooking.data.model.enums.Role
 import com.se114.courtbooking.data.model.User
+import com.se114.courtbooking.data.model.enums.Role
 import com.se114.courtbooking.databinding.ActivityRegisterBinding
+import com.se114.courtbooking.utils.applyFormInsets
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class RegisterActivity : AppCompatActivity() {
 
@@ -17,8 +19,10 @@ class RegisterActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableNightEdgeToEdge()
         binding = ActivityRegisterBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.applyFormInsets()
 
         // Nút Back (<) và nút chuyển sang Đăng nhập
         binding.btnBack.setOnClickListener { finish() }

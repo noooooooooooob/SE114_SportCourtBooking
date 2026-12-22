@@ -21,6 +21,12 @@ data class RecurringConflict(
     val timeRange: String
 )
 
+/** Both snapshots come from the same customer query pair. No additional reads per week. */
+internal data class CustomerSchedule(
+    val bookings: List<Booking>,
+    val packages: List<RecurringBooking>
+)
+
 class BookingRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
@@ -399,7 +405,7 @@ class BookingRepository(
     }
 
     /** Nạp danh sách đặt sân lẻ và gói lịch cố định của khách hàng, đồng bộ trạng thái hoàn thành. */
-    fun loadCustomerBookingItems(uid: String): Task<List<Booking>> {
+    internal fun loadCustomerSchedule(uid: String): Task<CustomerSchedule> {
         val bookingsTask = firestore.collection(COLLECTION_BOOKINGS)
             .whereEqualTo("customerId", uid)
             .get()
@@ -456,41 +462,7 @@ class BookingRepository(
                     batch.commit()
                 }
 
-                // Đơn đặt sân lẻ (không thuộc gói cố định)
-                val singleItems = syncedBookings.filter { it.recurringBookingId.isNullOrBlank() }
-
-                // Gói lịch cố định hiển thị thành 1 card đại diện từ collection recurring_bookings
-                val recurringIds = syncedRecurring.map { it.id }.toSet()
-                val recurringItems = syncedRecurring.map { rec ->
-                    val duration = durationHours(rec.startTime, rec.endTime)
-                    Booking(
-                        id = rec.id,
-                        bookingCode = rec.bookingCode,
-                        customerId = rec.customerId,
-                        facilityId = rec.facilityId,
-                        facilityName = rec.facilityName,
-                        courtId = rec.courtId,
-                        courtName = rec.courtName,
-                        bookingDate = weekdaysDisplayLabel(rec.daysOfWeek),
-                        startTime = rec.startTime,
-                        endTime = rec.endTime,
-                        durationHours = duration,
-                        courtPrice = rec.pricePerSession,
-                        totalAmount = rec.totalAmount,
-                        status = rec.status,
-                        paymentStatus = "PAID",
-                        recurringBookingId = rec.id,
-                        createdAt = rec.createdAt
-                    )
-                }
-
-                // Hỗ trợ dữ liệu cũ nếu có booking cố định chưa có document recurring_bookings tương ứng
-                val legacyRecurringItems = syncedBookings
-                    .filter { !it.recurringBookingId.isNullOrBlank() && it.recurringBookingId !in recurringIds }
-                    .distinctBy { it.recurringBookingId }
-
-                (singleItems + recurringItems + legacyRecurringItems)
-                    .sortedByDescending { it.createdAt?.seconds ?: 0L }
+                CustomerSchedule(syncedBookings, syncedRecurring)
             }
     }
 
@@ -581,7 +553,7 @@ class BookingRepository(
             return !LocalDateTime.now(VIETNAM_ZONE).isBefore(endDateTime)
         }
 
-        private fun parseFlexibleDate(value: String): LocalDate? =
+        internal fun parseFlexibleDate(value: String): LocalDate? =
             runCatching { LocalDate.parse(value) }.getOrNull()
                 ?: runCatching {
                     LocalDate.parse(value, DateTimeFormatter.ofPattern("d/M/yyyy"))

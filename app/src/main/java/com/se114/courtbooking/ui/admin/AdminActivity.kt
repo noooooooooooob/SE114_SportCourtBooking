@@ -1,18 +1,12 @@
 package com.se114.courtbooking.ui.admin
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
 import androidx.core.net.toUri
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.lifecycle.ViewModel
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
@@ -23,7 +17,9 @@ import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.data.model.enums.Role
 import com.se114.courtbooking.data.repository.FacilityRepository
 import com.se114.courtbooking.databinding.ActivityAdminBinding
+import com.se114.courtbooking.utils.applyFormInsets
 import com.se114.courtbooking.utils.confirmLogout
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class AdminActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAdminBinding
@@ -32,18 +28,11 @@ class AdminActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-        )
+        enableNightEdgeToEdge()
         binding = ActivityAdminBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.updatePadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            insets
-        }
+        binding.root.applyFormInsets()
+
         binding.btnAdminLogout.setOnClickListener { confirmLogout() }
         binding.btnRetryRole.setOnClickListener { checkRole() }
         binding.btnCreateFacility.setOnClickListener { createFacility() }

@@ -2,46 +2,32 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="wrap_content"
+    android:layout_width="0dp"
+    android:layout_weight="1"
     android:layout_height="wrap_content"
     android:padding="2dp">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardDay"
-        android:layout_width="48dp"
-        android:layout_height="60dp"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
         android:clickable="true"
         android:focusable="true"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="12dp"
+        app:cardBackgroundColor="@color/booking_choice_fill"
+        app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
-        app:strokeColor="#E5E7EB"
+        app:strokeColor="@color/booking_choice_stroke"
         app:strokeWidth="1dp">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvDayShort"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvDayShort"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="#1F2937"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                tools:text="T3" />
-
-            <TextView
-                android:id="@+id/tvDayFull"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textColor="#6B7280"
-                android:textSize="11sp"
-                tools:text="Thứ 3" />
-        </LinearLayout>
+            android:textColor="@color/booking_choice_text"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:text="T3" />
     </com.google.android.material.card.MaterialCardView>
 
     <!-- Dấu Tick tròn xanh khi chọn (nằm đè ở góc trên bên phải) -->
@@ -53,7 +39,7 @@
         android:background="@drawable/bg_circle_white"
         android:src="@drawable/ic_check"
         android:visibility="gone"
-        app:tint="#00B578"
+        app:tint="@color/night_accent"
         tools:visibility="visible" />
 
 </FrameLayout>

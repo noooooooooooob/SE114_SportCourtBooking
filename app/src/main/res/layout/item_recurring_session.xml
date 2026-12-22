@@ -7,10 +7,10 @@
     android:layout_marginBottom="8dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="#F8FAFC"
-    app:cardCornerRadius="12dp"
+    app:cardBackgroundColor="@color/night_raised"
+    app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
-    app:strokeColor="#E2E8F0"
+    app:strokeColor="@color/home_stroke"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -26,7 +26,7 @@
             android:layout_height="28dp"
             android:background="@drawable/bg_badge_confirmed"
             android:gravity="center"
-            android:textColor="#00B578"
+            android:textColor="@color/night_mint"
             android:textSize="12sp"
             android:textStyle="bold"
             tools:text="1" />

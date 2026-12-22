@@ -1,7 +1,6 @@
 package com.se114.courtbooking.ui.court
 
 import android.app.Dialog
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
@@ -12,6 +11,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.widget.AppCompatImageView
 import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
@@ -24,7 +24,7 @@ class AmenityPhotoDialog : DialogFragment() {
         val urls = requireArguments().getStringArrayList("urls").orEmpty()
         val initial = savedInstanceState?.getInt("page")
             ?: requireArguments().getInt("page")
-        val root = FrameLayout(requireContext()).apply { setBackgroundColor(Color.BLACK) }
+        val root = FrameLayout(requireContext()).apply { setBackgroundResource(R.color.night_canvas) }
         val pager = ViewPager2(requireContext())
         root.addView(pager, FrameLayout.LayoutParams(-1, -1))
         pager.adapter = object : RecyclerView.Adapter<PhotoHolder>() {
@@ -47,19 +47,19 @@ class AmenityPhotoDialog : DialogFragment() {
         }
         val header = LinearLayout(requireContext()).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(0x88000000.toInt())
+            setBackgroundResource(R.color.court_photo_scrim)
         }
         val close = TextView(requireContext()).apply {
             text = "✕"
             textSize = 24f
-            setTextColor(Color.WHITE)
+            setTextColor(context.getColor(R.color.night_accent))
             gravity = Gravity.CENTER
             contentDescription = "Đóng ảnh"
             setOnClickListener { dismiss() }
         }
         val title = TextView(requireContext()).apply {
             textSize = 16f
-            setTextColor(Color.WHITE)
+            setTextColor(context.getColor(R.color.home_ink))
         }
         val size = (56 * resources.displayMetrics.density).toInt()
         header.addView(close, LinearLayout.LayoutParams(size, size))
@@ -103,7 +103,7 @@ class AmenityPhotoDialog : DialogFragment() {
     }
 }
 
-private class ZoomImageView(context: android.content.Context) : ImageView(context) {
+private class ZoomImageView(context: android.content.Context) : AppCompatImageView(context) {
     var onZoomChanged: ((Boolean) -> Unit)? = null
     private val detector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScale(detector: ScaleGestureDetector): Boolean {

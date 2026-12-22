@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_home_canvas"
     android:fillViewport="true">
 
     <LinearLayout
@@ -13,7 +12,7 @@
         android:animateLayoutChanges="true"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingTop="28dp"
+        android:paddingTop="14dp"
         android:paddingBottom="24dp">
 
         <TextView
@@ -21,24 +20,19 @@
             android:layout_height="wrap_content"
             android:text="@string/profile_title"
             android:textColor="@color/home_ink"
-            android:textSize="30sp"
+            android:textSize="28sp"
             android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/profileCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            style="@style/Widget.Smash.AccountCard"
             android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="@color/home_mint"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp">
+            android:focusable="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_account_header"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="16dp">
@@ -80,7 +74,7 @@
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="4dp"
                         android:text="@string/profile_member"
-                        android:textColor="@color/court_accent"
+                        android:textColor="@color/night_mint"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -90,7 +84,8 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_court_next" />
+                    android:src="@drawable/ic_court_next"
+                    app:tint="@color/night_accent" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -104,14 +99,13 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnUpdateAvatar"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/NightOutlineButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="54dp"
                 android:text="@string/profile_update_avatar"
                 android:textAllCaps="false"
                 android:textColor="@color/court_accent"
-                app:cornerRadius="18dp"
                 app:icon="@drawable/ic_profile_camera"
                 app:iconGravity="textStart"
                 app:iconTint="@color/court_accent"
@@ -139,14 +133,10 @@
             android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
+            style="@style/NightCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="1dp"
-            app:strokeColor="@color/home_stroke"
-            app:strokeWidth="1dp">
+            android:layout_marginTop="8dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -175,6 +165,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             app:drawableStartCompat="@drawable/ic_profile_heart"
+            app:drawableTint="@color/night_accent"
             android:drawablePadding="9dp"
             android:text="@string/profile_my_list"
             android:textColor="@color/home_ink"
@@ -182,14 +173,10 @@
             android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
+            style="@style/NightCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="1dp"
-            app:strokeColor="@color/home_stroke"
-            app:strokeWidth="1dp">
+            android:layout_marginTop="8dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFavorites"
@@ -200,7 +187,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogout"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/NightOutlineButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -210,7 +197,6 @@
             android:textColor="@color/profile_danger"
             android:textSize="15sp"
             android:textStyle="bold"
-            app:cornerRadius="18dp"
             app:icon="@drawable/ic_profile_logout"
             app:iconGravity="textStart"
             app:iconTint="@color/profile_danger"

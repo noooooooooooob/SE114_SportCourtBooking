@@ -1,7 +1,6 @@
 package com.se114.courtbooking.ui.court
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -9,6 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.se114.courtbooking.R
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -36,13 +36,15 @@ class MonthCalendarView @JvmOverloads constructor(context: Context, attrs: Attri
             text = label
             gravity = android.view.Gravity.CENTER
             textSize = 13f
-            setTextColor(0xff475569.toInt())
+            setTextColor(context.getColor(R.color.home_ink))
         }
         fun add(row: LinearLayout, view: View) {
             row.addView(view, LayoutParams(0, dp(38), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
         }
         val labels = row()
-        listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEach { add(labels, cell(it)) }
+        listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEach {
+            add(labels, cell(it).apply { setTextColor(context.getColor(R.color.home_muted)) })
+        }
         addView(labels)
         val offset = month.atDay(1).dayOfWeek.value - 1
         val rows = (offset + month.lengthOfMonth() + 6) / 7
@@ -58,10 +60,11 @@ class MonthCalendarView @JvmOverloads constructor(context: Context, attrs: Attri
                     val boundary = date == start || date == end
                     if (active || boundary) {
                         view.background = GradientDrawable().apply {
-                            cornerRadius = dp(10).toFloat()
-                            setColor(if (active) 0xff00a975.toInt() else 0xffddf5eb.toInt())
+                            cornerRadius = dp(18).toFloat()
+                            setColor(context.getColor(if (active) R.color.night_accent else R.color.home_mint))
+                            if (boundary) setStroke(dp(1), context.getColor(R.color.night_mint))
                         }
-                        view.setTextColor(if (active) Color.WHITE else 0xff008060.toInt())
+                        view.setTextColor(context.getColor(if (active) R.color.night_on_accent else R.color.night_mint))
                         view.setTypeface(null, Typeface.BOLD)
                     }
                     view.contentDescription = "${date.dayOfMonth}/${date.monthValue}/${date.year}" +

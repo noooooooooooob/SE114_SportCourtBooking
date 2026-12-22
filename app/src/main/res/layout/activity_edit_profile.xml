@@ -42,17 +42,12 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/accountCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            app:cardBackgroundColor="@color/home_mint"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp">
+            style="@style/Widget.Smash.AccountCard">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_account_header"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="16dp">
@@ -109,7 +104,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/nameField"
-                style="@style/Widget.Smash.ProfileField"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/profile_name">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -124,7 +119,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/phoneField"
-                style="@style/Widget.Smash.ProfileField"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/profile_phone">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -139,9 +134,8 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveProfile"
-                style="@style/Widget.Smash.Button"
+                style="@style/Widget.Smash.FormSubmit"
                 android:layout_marginTop="24dp"
-                android:backgroundTint="@color/court_accent"
                 android:text="@string/edit_profile_save" />
         </LinearLayout>
 

@@ -7,11 +7,14 @@ import com.se114.courtbooking.data.model.enums.Role
 import com.se114.courtbooking.ui.admin.AdminActivity
 import com.se114.courtbooking.ui.auth.LoginActivity
 import com.se114.courtbooking.utils.SessionManager
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class SplashActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableNightEdgeToEdge()
+        setContentView(R.layout.activity_splash)
 
         val sessionManager = SessionManager(this)
 

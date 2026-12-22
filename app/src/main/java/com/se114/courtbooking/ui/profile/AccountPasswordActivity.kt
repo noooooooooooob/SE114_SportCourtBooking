@@ -2,12 +2,8 @@ package com.se114.courtbooking.ui.profile
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
@@ -15,6 +11,8 @@ import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.se114.courtbooking.R
 import com.se114.courtbooking.databinding.ActivityAccountPasswordBinding
+import com.se114.courtbooking.utils.applyFormInsets
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class AccountPasswordActivity : AppCompatActivity() {
 
@@ -31,16 +29,10 @@ class AccountPasswordActivity : AppCompatActivity() {
             return
         }
 
-        enableEdgeToEdge()
+        enableNightEdgeToEdge()
         binding = ActivityAccountPasswordBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.updatePadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            insets
-        }
+        binding.root.applyFormInsets()
 
         binding.profileAvatar.showProfileAvatar(user)
         binding.profileEmail.text = email
