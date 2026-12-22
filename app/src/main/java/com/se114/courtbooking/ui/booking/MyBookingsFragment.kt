@@ -2,27 +2,24 @@ package com.se114.courtbooking.ui.booking
 
 import android.app.Activity
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
-import com.google.firebase.auth.FirebaseAuth
+import androidx.lifecycle.ViewModelProvider
 import com.se114.courtbooking.R
-import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityMyBookingsBinding
 import java.time.LocalDate
 import java.time.ZoneId
 
 class MyBookingsFragment : Fragment(R.layout.activity_my_bookings) {
 
+    private val viewModel by lazy { ViewModelProvider(this)[MyBookingsViewModel::class.java] }
     private var screen: BookingWeekUi? = null
     private var calendar: BookingCalendar? = null
-    private var request = 0
     private val today get() = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
 
     private val details = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            // Clear a cancelled occurrence before the refresh in onResume.
             result.data?.getStringExtra(BookingDetailActivity.EXTRA_RESULT_BOOKING_ID)?.let { id ->
                 screen?.cancelled(id)
             }
@@ -38,33 +35,22 @@ class MyBookingsFragment : Fragment(R.layout.activity_my_bookings) {
                 kind = BookingKind.valueOf(savedInstanceState.getString("kind")!!)
             )
         }
-        screen = BookingWeekUi(ActivityMyBookingsBinding.bind(view), calendar, today, ::load) { booking ->
+        screen = BookingWeekUi(ActivityMyBookingsBinding.bind(view), calendar, today, { viewModel.loadBookings() }) { booking ->
             details.launch(BookingDetailActivity.createIntent(requireContext(), booking, isDemoBooking = false))
+        }
+
+        viewModel.state.observe(viewLifecycleOwner) { state ->
+            when (state) {
+                MyBookingsUiState.Loading -> screen?.loading()
+                is MyBookingsUiState.Loaded -> screen?.show(state.bookings, today)
+                MyBookingsUiState.Failed -> screen?.failed()
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        load()
-    }
-
-    private fun load() {
-        val current = ++request
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        if (uid == null) {
-            screen?.show(emptyList(), today)
-            return
-        }
-        screen?.loading()
-        BookingRepository().loadCustomerSchedule(uid)
-            .addOnSuccessListener { schedule ->
-                if (current == request) screen?.show(schedule.sessions(), today)
-            }
-            .addOnFailureListener { error ->
-                if (current != request) return@addOnFailureListener
-                Log.e("MyBookings", "Unable to load bookings", error)
-                screen?.failed()
-            }
+        viewModel.loadBookings()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -78,7 +64,7 @@ class MyBookingsFragment : Fragment(R.layout.activity_my_bookings) {
     }
 
     override fun onDestroyView() {
-        request++
+        viewModel.cancelPendingRequests()
         calendar = screen?.selection
         screen = null
         super.onDestroyView()

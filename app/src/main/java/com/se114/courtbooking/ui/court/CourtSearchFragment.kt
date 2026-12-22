@@ -7,7 +7,6 @@ import android.content.DialogInterface
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -24,15 +23,13 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Facility
-import com.se114.courtbooking.data.repository.FacilityRepository
-import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.ActivityCourtSearchBinding
 import com.se114.courtbooking.databinding.DialogCourtFiltersBinding
 import com.se114.courtbooking.databinding.HeaderCourtSearchBinding
@@ -49,24 +46,9 @@ class CourtSearchFragment : Fragment() {
     private var _header: HeaderCourtSearchBinding? = null
     private val header get() = _header!!
 
-    private val repository by lazy { FacilityRepository() }
+    private val viewModel by lazy { ViewModelProvider(this)[CourtSearchViewModel::class.java] }
     private val adapter = FacilityAdapter(::showFacility)
-
-    private var facilities: List<Facility>? = null
-    private var availableIds: Set<String>? = null
-    private var resultsReady = false
-    private var searchRequest = 0
     private var resumedOnce = false
-
-    private var district: String? = null
-    private var date: LocalDate? = null
-    private var appliedDistrict: String? = null
-    private var appliedDate: LocalDate? = null
-    private var keyword = ""
-    private var maxPrice: Long? = null
-    private var minRating = 0.0
-    private var sort = FacilitySort.NAME
-    private var location: SearchLocation? = null
 
     @Suppress("DEPRECATION")
     private var locationRequest: androidx.core.os.CancellationSignal? = null
@@ -92,7 +74,6 @@ class CourtSearchFragment : Fragment() {
         results.adapter = ConcatAdapter(HeaderAdapter(header.root), adapter)
 
         ViewCompat.setOnApplyWindowInsetsListener(results) { _, insets ->
-            // MainActivity already applies the system bars and cutout to the pager.
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
             val bottomGap = (16 * resources.displayMetrics.density).toInt()
@@ -101,9 +82,7 @@ class CourtSearchFragment : Fragment() {
         }
 
         savedInstanceState?.let(::restoreSearch)
-        updateControls()
 
-        // Gắn sự kiện các nút lọc & tìm kiếm
         header.btnDate.setOnClickListener { showDateChoices() }
         header.btnDistrict.setOnClickListener { chooseDistrict() }
         header.btnFilters.setOnClickListener { showFilters() }
@@ -111,36 +90,50 @@ class CourtSearchFragment : Fragment() {
         header.btnSearch.setOnClickListener { applySearch() }
         header.etCourtName.setOnEditorActionListener { _, action, _ ->
             if (action != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
-            if (facilities != null) applySearch()
+            if (viewModel.hasFacilities()) applySearch()
             true
         }
-        header.btnRetry.setOnClickListener {
-            loadFacilities()
-        }
+        header.btnRetry.setOnClickListener { viewModel.loadFacilities() }
 
-        loadFacilities()
+        observeViewModel()
+        viewModel.loadFacilities()
     }
 
-    private fun loadFacilities() {
-        val searchHeader = header
-        header.btnSearch.isEnabled = false
-        header.btnDistrict.isEnabled = false
-        facilities = null
-        adapter.submitList(emptyList())
-        showState(R.string.court_search_loading, loading = true)
-        repository.getActiveFacilities()
-            .addOnSuccessListener { catalog ->
-                if (_header === searchHeader) {
-                    facilities = catalog
+    private fun observeViewModel() {
+        viewModel.controls.observe(viewLifecycleOwner) { controls ->
+            updateControls(controls)
+        }
+        viewModel.noticeRes.observe(viewLifecycleOwner) { res ->
+            if (res != null) {
+                notifyUser(res)
+                viewModel.consumeNotice()
+            }
+        }
+        viewModel.uiState.observe(viewLifecycleOwner) { state ->
+            when (state) {
+                CourtSearchUiState.Loading -> {
+                    header.btnSearch.isEnabled = false
+                    header.btnDistrict.isEnabled = false
+                    adapter.submitList(emptyList())
+                    showState(R.string.court_search_loading, loading = true)
+                }
+                CourtSearchUiState.CheckingDate -> {
                     header.btnSearch.isEnabled = true
                     header.btnDistrict.isEnabled = true
-                    checkDate()
+                    adapter.submitList(emptyList())
+                    showState(R.string.court_search_checking_date, loading = true)
                 }
-            }
-            .addOnFailureListener { error ->
-                if (_header === searchHeader) {
-                    Log.w(TAG, "Unable to read facilities", error)
-                    facilities = null
+                is CourtSearchUiState.Results -> {
+                    header.btnSearch.isEnabled = true
+                    header.btnDistrict.isEnabled = true
+                    adapter.submitList(state.items)
+                    if (state.items.isEmpty()) {
+                        showState(R.string.court_search_empty, R.string.court_search_empty_hint)
+                    } else {
+                        header.statePanel.isVisible = false
+                    }
+                }
+                CourtSearchUiState.Error -> {
                     header.btnSearch.isEnabled = false
                     header.btnDistrict.isEnabled = false
                     showState(
@@ -150,11 +143,12 @@ class CourtSearchFragment : Fragment() {
                     )
                 }
             }
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (resumedOnce && _header != null) loadFacilities()
+        if (resumedOnce && _header != null) viewModel.loadFacilities()
         resumedOnce = true
     }
 
@@ -162,59 +156,7 @@ class CourtSearchFragment : Fragment() {
         requireContext().getSystemService(InputMethodManager::class.java)
             ?.hideSoftInputFromWindow(header.etCourtName.windowToken, 0)
         header.etCourtName.clearFocus()
-        keyword = header.etCourtName.text.toString().trim()
-        appliedDistrict = district
-        appliedDate = date
-        checkDate()
-    }
-
-    private fun checkDate() {
-        val request = ++searchRequest
-        val selected = appliedDate
-        availableIds = null
-        if (selected == null) {
-            resultsReady = true
-            renderResults()
-            return
-        }
-
-        resultsReady = false
-        adapter.submitList(emptyList())
-        showState(R.string.court_search_checking_date, loading = true)
-        repository.getAvailableFacilityIds(selected.toString())
-            .addOnSuccessListener { ids ->
-                if (request == searchRequest && _header != null) {
-                    availableIds = ids
-                    resultsReady = true
-                    renderResults()
-                }
-            }
-            .addOnFailureListener { error ->
-                if (request == searchRequest && _header != null) {
-                    Log.w(TAG, "Unable to check court availability", error)
-                    // Keep the catalog visible if the availability function is unavailable.
-                    // The selected date cannot be verified, so show a brief notice and omit
-                    // the availability filter instead of presenting an empty search screen.
-                    availableIds = null
-                    resultsReady = true
-                    notifyUser(R.string.court_search_schedule_error)
-                    renderResults()
-                }
-            }
-    }
-
-    private fun renderResults() {
-        if (!resultsReady || !isAdded) return
-        val results = searchFacilities(
-            facilities.orEmpty(), keyword, appliedDistrict, maxPrice,
-            minRating, sort, location, availableIds
-        )
-        adapter.submitList(results)
-        if (results.isEmpty()) {
-            showState(R.string.court_search_empty, R.string.court_search_empty_hint)
-        } else {
-            header.statePanel.isVisible = false
-        }
+        viewModel.applySearch(header.etCourtName.text.toString())
     }
 
     private fun showState(@StringRes title: Int, @StringRes hint: Int = 0, loading: Boolean = false, retry: Boolean = false) {
@@ -227,44 +169,43 @@ class CourtSearchFragment : Fragment() {
         header.statePanel.isVisible = true
     }
 
-    private fun updateControls() {
+    private fun updateControls(controls: CourtSearchControls) {
         if (!isAdded) return
-        header.btnDate.text = date?.format(dateLabel) ?: getString(R.string.court_search_date)
-        header.btnDate.contentDescription = date?.let { "${getString(R.string.court_search_optional_date)} ${it.format(fullDateLabel)}" }
-            ?: getString(R.string.court_search_date)
-        header.btnDistrict.text = district ?: getString(R.string.court_search_district)
-        header.btnSort.setText(sortLabels[sort.ordinal])
-        val count = listOf(maxPrice != null, minRating > 0).count { it }
+        header.btnDate.text = controls.date?.format(dateLabel) ?: getString(R.string.court_search_date)
+        header.btnDate.contentDescription = controls.date?.let {
+            "${getString(R.string.court_search_optional_date)} ${it.format(fullDateLabel)}"
+        } ?: getString(R.string.court_search_date)
+        header.btnDistrict.text = controls.district ?: getString(R.string.court_search_district)
+        header.btnSort.setText(sortLabels[controls.sort.ordinal])
+        val count = listOf(controls.maxPrice != null, controls.minRating > 0).count { it }
         header.btnFilters.text = if (count == 0) getString(R.string.court_search_filters)
         else getString(R.string.court_search_filter_count, count)
     }
 
     private fun showDateChoices() {
         val earliest = LocalDate.now(vietnamZone)
-        val initial = date?.coerceAtLeast(earliest) ?: earliest
+        val initial = viewModel.currentControls().date?.coerceAtLeast(earliest) ?: earliest
         val picker = DatePickerDialog(requireContext(), { _, year, month, day ->
-            date = LocalDate.of(year, month + 1, day)
-            updateControls()
+            viewModel.setDate(LocalDate.of(year, month + 1, day))
         }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
         picker.datePicker.minDate = earliest.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         picker.setButton(DialogInterface.BUTTON_POSITIVE, getString(R.string.court_search_apply), picker)
         picker.setButton(DialogInterface.BUTTON_NEGATIVE, getString(R.string.court_search_cancel), picker)
         picker.setButton(DialogInterface.BUTTON_NEUTRAL, getString(R.string.court_search_any_date)) { _, _ ->
-            date = null
-            updateControls()
+            viewModel.setDate(null)
         }
         picker.show()
     }
 
     private fun chooseDistrict() {
-        val districts = facilities.orEmpty().map { it.district }.filter { it.isNotBlank() }.distinct()
+        val districts = viewModel.currentFacilities().map { it.district }.filter { it.isNotBlank() }.distinct()
             .sortedWith(Collator.getInstance(vietnameseLocale))
         val labels = listOf(getString(R.string.court_search_all_districts)) + districts
+        val currentDistrict = viewModel.currentControls().district
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.court_search_district)
-            .setSingleChoiceItems(labels.toTypedArray(), districts.indexOf(district) + 1) { dialog, index ->
-                district = districts.getOrNull(index - 1)
-                updateControls()
+            .setSingleChoiceItems(labels.toTypedArray(), districts.indexOf(currentDistrict) + 1) { dialog, index ->
+                viewModel.setDistrict(districts.getOrNull(index - 1))
                 dialog.dismiss()
             }
             .setNegativeButton(R.string.court_search_cancel, null)
@@ -272,42 +213,40 @@ class CourtSearchFragment : Fragment() {
     }
 
     private fun showFilters() {
+        val current = viewModel.currentControls()
         val filters = DialogCourtFiltersBinding.inflate(layoutInflater)
-        filters.maxPrice.setText(maxPrice?.toString().orEmpty())
+        filters.maxPrice.setText(current.maxPrice?.toString().orEmpty())
         val labels = ratingChoices.map { value ->
             if (value == 0.0) getString(R.string.court_search_any_rating)
             else getString(R.string.court_search_rating_option, oneDecimal(value))
         }
         filters.minRating.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, labels)
-        filters.minRating.setSelection(ratingChoices.indexOf(minRating).coerceAtLeast(0))
+        filters.minRating.setSelection(ratingChoices.indexOf(current.minRating).coerceAtLeast(0))
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.court_search_filters)
             .setView(filters.root)
             .setNegativeButton(R.string.court_search_cancel, null)
             .setNeutralButton(R.string.court_search_reset) { _, _ ->
-                maxPrice = null
-                minRating = 0.0
-                updateControls()
-                renderResults()
+                viewModel.setFilters(null, 0.0)
             }
             .setPositiveButton(R.string.court_search_apply) { _, _ ->
-                maxPrice = filters.maxPrice.text.toString().toLongOrNull()
-                minRating = ratingChoices[filters.minRating.selectedItemPosition]
-                updateControls()
-                renderResults()
+                val price = filters.maxPrice.text.toString().toLongOrNull()
+                val rating = ratingChoices[filters.minRating.selectedItemPosition]
+                viewModel.setFilters(price, rating)
             }
             .show()
     }
 
     private fun showSort() {
+        val current = viewModel.currentControls()
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.court_search_sort_title)
-            .setSingleChoiceItems(sortLabels.map { getString(it) }.toTypedArray(), sort.ordinal) { dialog, index ->
+            .setSingleChoiceItems(sortLabels.map { getString(it) }.toTypedArray(), current.sort.ordinal) { dialog, index ->
                 dialog.dismiss()
                 locationRequest?.cancel()
                 locationRequest = null
                 val selection = FacilitySort.entries[index]
-                if (selection == FacilitySort.DISTANCE && location == null) {
+                if (selection == FacilitySort.DISTANCE && viewModel.location == null) {
                     if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_COARSE_LOCATION)
                         == PackageManager.PERMISSION_GRANTED) {
                         locate()
@@ -315,9 +254,7 @@ class CourtSearchFragment : Fragment() {
                         locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                     }
                 } else {
-                    sort = selection
-                    updateControls()
-                    renderResults()
+                    viewModel.setSort(selection)
                 }
             }
             .show()
@@ -345,16 +282,13 @@ class CourtSearchFragment : Fragment() {
                 if (fix == null) {
                     notifyUser(R.string.court_search_location_missing)
                 } else {
-                    location = SearchLocation(fix.latitude, fix.longitude)
-                    sort = FacilitySort.DISTANCE
-                    updateControls()
-                    renderResults()
+                    viewModel.setLocationAndSort(SearchLocation(fix.latitude, fix.longitude))
                 }
             }
-        } catch (error: SecurityException) {
+        } catch (_: SecurityException) {
             locationRequest = null
             notifyUser(R.string.court_search_location_denied)
-        } catch (error: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             locationRequest = null
             notifyUser(R.string.court_search_location_missing)
         }
@@ -373,27 +307,30 @@ class CourtSearchFragment : Fragment() {
         _header?.let {
             outState.putString("draftKeyword", it.etCourtName.text.toString())
         }
-        outState.putString("district", district)
-        outState.putString("date", date?.toString())
-        outState.putString("appliedDistrict", appliedDistrict)
-        outState.putString("appliedDate", appliedDate?.toString())
-        outState.putString("keyword", keyword)
-        maxPrice?.let { outState.putLong("maxPrice", it) }
-        outState.putDouble("minRating", minRating)
-        outState.putString("sort", sort.name)
-        location?.let { outState.putDoubleArray("location", doubleArrayOf(it.latitude, it.longitude)) }
+        val c = viewModel.currentControls()
+        outState.putString("district", c.district)
+        outState.putString("date", c.date?.toString())
+        outState.putString("appliedDistrict", viewModel.appliedDistrict)
+        outState.putString("appliedDate", viewModel.appliedDate?.toString())
+        outState.putString("keyword", viewModel.keyword)
+        c.maxPrice?.let { outState.putLong("maxPrice", it) }
+        outState.putDouble("minRating", c.minRating)
+        outState.putString("sort", c.sort.name)
+        viewModel.location?.let { outState.putDoubleArray("location", doubleArrayOf(it.latitude, it.longitude)) }
     }
 
     private fun restoreSearch(state: Bundle) {
-        district = state.getString("district")
-        date = state.getString("date")?.let(LocalDate::parse)
-        appliedDistrict = state.getString("appliedDistrict")
-        appliedDate = state.getString("appliedDate")?.let(LocalDate::parse)
-        keyword = state.getString("keyword").orEmpty()
-        maxPrice = state.getLong("maxPrice").takeIf { state.containsKey("maxPrice") }
-        minRating = state.getDouble("minRating")
-        sort = state.getString("sort")?.let(FacilitySort::valueOf) ?: FacilitySort.NAME
-        location = state.getDoubleArray("location")?.let { SearchLocation(it[0], it[1]) }
+        viewModel.restoreState(
+            district = state.getString("district"),
+            date = state.getString("date")?.let(LocalDate::parse),
+            appliedDistrict = state.getString("appliedDistrict"),
+            appliedDate = state.getString("appliedDate")?.let(LocalDate::parse),
+            keyword = state.getString("keyword").orEmpty(),
+            maxPrice = state.getLong("maxPrice").takeIf { state.containsKey("maxPrice") },
+            minRating = state.getDouble("minRating"),
+            sort = state.getString("sort")?.let(FacilitySort::valueOf) ?: FacilitySort.NAME,
+            location = state.getDoubleArray("location")?.let { SearchLocation(it[0], it[1]) }
+        )
     }
 
     override fun onDestroyView() {
@@ -412,7 +349,6 @@ class CourtSearchFragment : Fragment() {
     }
 
     private companion object {
-        const val TAG = "CourtSearch"
         val vietnamZone: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
         val dateLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", vietnameseLocale)
         val fullDateLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", vietnameseLocale)

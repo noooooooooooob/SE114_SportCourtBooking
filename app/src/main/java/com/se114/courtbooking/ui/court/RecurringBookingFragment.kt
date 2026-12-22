@@ -12,10 +12,10 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.data.model.Court
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityRecurringBookingBinding
@@ -31,8 +31,7 @@ class RecurringBookingFragment : Fragment() {
     private var _binding: ActivityRecurringBookingBinding? = null
     private val binding get() = _binding!!
 
-    private val repository by lazy { BookingRepository() }
-    private val auth by lazy { FirebaseAuth.getInstance() }
+    private val viewModel by lazy { ViewModelProvider(this)[CourtBookingViewModel::class.java] }
 
     private var facilityId: String = "demo"
     private var facilityName: String = "SmashBadminton Center"
@@ -44,8 +43,6 @@ class RecurringBookingFragment : Fragment() {
 
     private var courts = listOf<Court>()
     private var selectedCourt: Court? = null
-    private var availabilityRequestId = 0
-    private var isCheckingConflicts = false
 
     data class DayOfWeekItem(
         val dayNumber: Int,
@@ -124,28 +121,74 @@ class RecurringBookingFragment : Fragment() {
         setupDaysOfWeekRow()
         setupTimeSlots()
         setupDateRangePickers()
-        loadCourts()
+        observeViewModel()
+        viewModel.loadCourts(facilityId)
         setupListeners()
         updateSummary()
+    }
+
+    private fun observeViewModel() {
+        viewModel.courts.observe(viewLifecycleOwner) { loaded ->
+            courts = loaded
+            selectedCourt = courts.firstOrNull()
+            loadSlotAvailability()
+        }
+        viewModel.bookedSlotStarts.observe(viewLifecycleOwner) { occupied ->
+            allSlots.forEach { slot ->
+                slot.isBooked = slot.startTime in occupied
+                if (slot.isBooked && slot.isSelected) {
+                    slot.isSelected = false
+                    selectedSlotIndices.remove(slot.index)
+                }
+            }
+            if (::slotAdapter.isInitialized) slotAdapter.notifyDataSetChanged()
+            updateSummary()
+        }
+        viewModel.recurringCheck.observe(viewLifecycleOwner) { result ->
+            when (result) {
+                RecurringCheckResult.Idle -> {
+                    binding.btnConfirmRecurring.isEnabled = true
+                    binding.btnConfirmRecurring.text = "Xác nhận đặt lịch"
+                }
+                RecurringCheckResult.Checking -> {
+                    binding.btnConfirmRecurring.isEnabled = false
+                    binding.btnConfirmRecurring.text = "Đang kiểm tra lịch trống..."
+                }
+                RecurringCheckResult.Available -> {
+                    binding.btnConfirmRecurring.isEnabled = true
+                    binding.btnConfirmRecurring.text = "Xác nhận đặt lịch"
+                    viewModel.resetRecurringCheck()
+                    launchRecurringPayment()
+                }
+                is RecurringCheckResult.Conflict -> {
+                    binding.btnConfirmRecurring.isEnabled = true
+                    binding.btnConfirmRecurring.text = "Xác nhận đặt lịch"
+                    viewModel.resetRecurringCheck()
+                    val courtName = selectedCourt?.name ?: "Sân"
+                    val lines = result.conflicts.take(5).joinToString("\n") {
+                        "• ${BookingRepository.formatIsoToDisplay(it.dateIso)} (${it.timeRange})"
+                    }
+                    val extra = if (result.conflicts.size > 5) "\n... và ${result.conflicts.size - 5} buổi khác" else ""
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Lịch bị trùng giờ")
+                        .setMessage("Các buổi sau đã có người đặt trên $courtName:\n\n$lines$extra\n\nVui lòng chọn khung giờ khác hoặc đổi ngày.")
+                        .setPositiveButton("Đã hiểu", null)
+                        .show()
+                }
+                is RecurringCheckResult.Error -> {
+                    binding.btnConfirmRecurring.isEnabled = true
+                    binding.btnConfirmRecurring.text = "Xác nhận đặt lịch"
+                    viewModel.resetRecurringCheck()
+                    Toast.makeText(requireContext(), result.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun setupHeader() {
         binding.tvCourtName.text = facilityName
         binding.tvCourtAddress.text = facilityAddress
         binding.tvCourtPrice.text = "%,.0fđ/giờ".format(pricePerHour)
-    }
-
-    private fun loadCourts() {
-        courts = BookingRepository.defaultCourts(facilityId)
-        selectedCourt = courts.firstOrNull()
-        loadSlotAvailability()
-
-        repository.getActiveCourts(facilityId).addOnSuccessListener { loaded ->
-            if (!isAdded || _binding == null) return@addOnSuccessListener
-            courts = loaded
-            selectedCourt = courts.firstOrNull()
-            loadSlotAvailability()
-        }
     }
 
     private fun setupDaysOfWeekRow() {
@@ -198,7 +241,6 @@ class RecurringBookingFragment : Fragment() {
     private fun loadSlotAvailability() {
         val courtId = selectedCourt?.id ?: return
         val weekdayCodes = daysOfWeek.filter { it.isSelected }.map { it.code }
-        val requestId = ++availabilityRequestId
 
         if (weekdayCodes.isEmpty() || !hasDateRange || selectingEnd) {
             allSlots.forEach { it.isBooked = false }
@@ -206,27 +248,12 @@ class RecurringBookingFragment : Fragment() {
             return
         }
 
-        repository.getOccupiedSlotsForRecurring(
+        viewModel.loadRecurringSlotAvailability(
             courtId = courtId,
-            daysOfWeek = weekdayCodes,
+            weekdays = weekdayCodes,
             startDateIso = toIsoDate(startDateCal),
             endDateIso = toIsoDate(endDateCal)
-        ).addOnSuccessListener { occupied ->
-            if (!isAdded || _binding == null || requestId != availabilityRequestId) return@addOnSuccessListener
-            allSlots.forEach { slot ->
-                slot.isBooked = slot.startTime in occupied
-                if (slot.isBooked && slot.isSelected) {
-                    slot.isSelected = false
-                    selectedSlotIndices.remove(slot.index)
-                }
-            }
-            slotAdapter.notifyDataSetChanged()
-            updateSummary()
-        }.addOnFailureListener {
-            if (!isAdded || _binding == null || requestId != availabilityRequestId) return@addOnFailureListener
-            allSlots.forEach { it.isBooked = false }
-            slotAdapter.notifyDataSetChanged()
-        }
+        )
     }
 
     private fun clearSlotSelection() {
@@ -419,7 +446,7 @@ class RecurringBookingFragment : Fragment() {
 
     private fun setupListeners() {
         binding.btnConfirmRecurring.setOnClickListener {
-            if (isCheckingConflicts) return@setOnClickListener
+            if (viewModel.recurringCheck.value is RecurringCheckResult.Checking) return@setOnClickListener
 
             val court = selectedCourt
             if (court == null) {
@@ -448,7 +475,7 @@ class RecurringBookingFragment : Fragment() {
                 ).show()
                 return@setOnClickListener
             }
-            if (auth.currentUser == null) {
+            if (!viewModel.isSignedIn()) {
                 Toast.makeText(requireContext(), "Vui lòng đăng nhập để đặt lịch cố định!", Toast.LENGTH_SHORT).show()
                 startActivity(Intent(requireContext(), LoginActivity::class.java))
                 return@setOnClickListener
@@ -456,73 +483,55 @@ class RecurringBookingFragment : Fragment() {
 
             val first = allSlots[selectedSlotIndices.first()]
             val last = allSlots[selectedSlotIndices.last()]
-            val durationHours = selectedSlotIndices.size * 0.5
-            val pricePerSession = discountedSessionPrice(durationHours, discountFor(totalSessions))
-            val totalAmount = totalSessions * pricePerSession
             val weekdayCodes = selectedDays.map { it.code }
             val startIso = toIsoDate(startDateCal)
             val endIso = toIsoDate(endDateCal)
 
-            isCheckingConflicts = true
-            binding.btnConfirmRecurring.isEnabled = false
-            binding.btnConfirmRecurring.text = "Đang kiểm tra lịch trống..."
-
-            repository.checkRecurringConflicts(
+            viewModel.checkRecurringConflicts(
                 courtId = court.id,
-                daysOfWeek = weekdayCodes,
+                weekdays = weekdayCodes,
                 startDateIso = startIso,
                 endDateIso = endIso,
                 startTime = first.startTime,
                 endTime = last.endTime
-            ).addOnSuccessListener { conflicts ->
-                if (!isAdded || _binding == null) return@addOnSuccessListener
-                isCheckingConflicts = false
-                binding.btnConfirmRecurring.isEnabled = true
-                binding.btnConfirmRecurring.text = "Xác nhận đặt lịch"
-
-                if (conflicts.isNotEmpty()) {
-                    val lines = conflicts.take(5).joinToString("\n") {
-                        "• ${BookingRepository.formatIsoToDisplay(it.dateIso)} (${it.timeRange})"
-                    }
-                    val extra = if (conflicts.size > 5) "\n... và ${conflicts.size - 5} buổi khác" else ""
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("Lịch bị trùng giờ")
-                        .setMessage("Các buổi sau đã có người đặt trên ${court.name}:\n\n$lines$extra\n\nVui lòng chọn khung giờ khác hoặc đổi ngày.")
-                        .setPositiveButton("Đã hiểu", null)
-                        .show()
-                } else {
-                    val payIntent = BookingPaymentActivity.createRecurringIntent(
-                        context = requireContext(),
-                        facilityId = facilityId,
-                        facilityName = facilityName,
-                        facilityAddress = facilityAddress,
-                        courtId = court.id,
-                        courtName = court.name,
-                        weekdays = weekdayCodes,
-                        startDateIso = startIso,
-                        endDateIso = endIso,
-                        startTime = first.startTime,
-                        endTime = last.endTime,
-                        durationHours = durationHours,
-                        courtPrice = pricePerHour,
-                        pricePerSession = pricePerSession,
-                        totalSessions = totalSessions,
-                        totalAmount = totalAmount
-                    )
-                    paymentLauncher.launch(payIntent)
-                }
-            }.addOnFailureListener { error ->
-                if (!isAdded || _binding == null) return@addOnFailureListener
-                isCheckingConflicts = false
-                binding.btnConfirmRecurring.isEnabled = true
-                binding.btnConfirmRecurring.text = "Xác nhận đặt lịch"
-                Toast.makeText(
-                    requireContext(),
-                    error.message ?: "Không kiểm tra được lịch trống. Vui lòng thử lại!",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
+            )
         }
+    }
+
+    private fun launchRecurringPayment() {
+        val court = selectedCourt ?: return
+        val selectedDays = daysOfWeek.filter { it.isSelected }
+        val totalSessions = countSessionsInRange()
+        if (selectedDays.isEmpty() || totalSessions <= 0 || selectedSlotIndices.isEmpty()) return
+
+        val first = allSlots[selectedSlotIndices.first()]
+        val last = allSlots[selectedSlotIndices.last()]
+        val durationHours = selectedSlotIndices.size * 0.5
+        val pricePerSession = discountedSessionPrice(durationHours, discountFor(totalSessions))
+        val totalAmount = totalSessions * pricePerSession
+        val weekdayCodes = selectedDays.map { it.code }
+        val startIso = toIsoDate(startDateCal)
+        val endIso = toIsoDate(endDateCal)
+
+        val payIntent = BookingPaymentActivity.createRecurringIntent(
+            context = requireContext(),
+            facilityId = facilityId,
+            facilityName = facilityName,
+            facilityAddress = facilityAddress,
+            courtId = court.id,
+            courtName = court.name,
+            weekdays = weekdayCodes,
+            startDateIso = startIso,
+            endDateIso = endIso,
+            startTime = first.startTime,
+            endTime = last.endTime,
+            durationHours = durationHours,
+            courtPrice = pricePerHour,
+            pricePerSession = pricePerSession,
+            totalSessions = totalSessions,
+            totalAmount = totalAmount
+        )
+        paymentLauncher.launch(payIntent)
     }
 
     inner class SlotAdapter : RecyclerView.Adapter<SlotAdapter.SlotViewHolder>() {

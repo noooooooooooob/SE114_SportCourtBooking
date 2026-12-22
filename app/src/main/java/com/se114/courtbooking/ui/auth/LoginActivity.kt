@@ -4,29 +4,20 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.firestore.FirebaseFirestore
-import com.se114.courtbooking.MainActivity
-import com.se114.courtbooking.data.model.User
+import com.se114.courtbooking.ui.main.MainActivity
 import com.se114.courtbooking.data.model.enums.Role
 import com.se114.courtbooking.databinding.ActivityLoginBinding
 import com.se114.courtbooking.ui.admin.AdminActivity
-import com.se114.courtbooking.utils.SessionManager
-import com.se114.courtbooking.utils.applyFormInsets
-import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityLoginBinding
-    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
-    private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
-    private val sessionManager: SessionManager by lazy { SessionManager(this) }
+    private val viewModel: AuthViewModel by viewModels()
 
     @Suppress("DEPRECATION")
     private val googleSignInLauncher = registerForActivityResult(
@@ -46,7 +37,7 @@ class LoginActivity : AppCompatActivity() {
                 Toast.makeText(this, "Không lấy được mã xác thực Google", Toast.LENGTH_LONG).show()
                 return@registerForActivityResult
             }
-            signInWithGoogleToken(idToken)
+            viewModel.loginWithGoogleToken(idToken)
         } catch (e: ApiException) {
             setLoginLoading(false)
             Toast.makeText(this, "Đăng nhập Google thất bại (${e.statusCode})", Toast.LENGTH_LONG).show()
@@ -55,17 +46,13 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableNightEdgeToEdge()
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.applyFormInsets()
 
-        // Bấm chuyển sang Đăng ký
         binding.tvGoToRegister.setOnClickListener {
             startActivity(Intent(this, RegisterActivity::class.java))
         }
 
-        // Bấm "Quên mật khẩu?"
         binding.tvForgotPassword.setOnClickListener {
             val intent = Intent(this, ForgotPasswordActivity::class.java).apply {
                 putExtra(ForgotPasswordActivity.EXTRA_EMAIL, binding.etEmail.text?.toString()?.trim().orEmpty())
@@ -73,14 +60,37 @@ class LoginActivity : AppCompatActivity() {
             startActivity(intent)
         }
 
-        // Bấm nút "Đăng nhập"
-        binding.btnLogin.setOnClickListener {
-            handleLogin()
-        }
+        binding.btnLogin.setOnClickListener { handleLogin() }
+        binding.btnGoogleLogin.setOnClickListener { startGoogleSignIn() }
 
-        // Bấm nút "Tiếp tục với Google"
-        binding.btnGoogleLogin.setOnClickListener {
-            startGoogleSignIn()
+        observeAuthState()
+    }
+
+    private fun observeAuthState() {
+        viewModel.state.observe(this) { state ->
+            when (state) {
+                is AuthUiState.Idle -> setLoginLoading(false)
+                is AuthUiState.Loading -> setLoginLoading(true, state.message.ifBlank { "Đang đăng nhập..." })
+                is AuthUiState.LoginSuccess -> {
+                    setLoginLoading(false)
+                    Toast.makeText(this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show()
+                    val targetActivity = when (state.role) {
+                        Role.ADMIN, Role.STAFF -> AdminActivity::class.java
+                        Role.CUSTOMER -> MainActivity::class.java
+                    }
+                    val intent = Intent(this, targetActivity).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
+                }
+                is AuthUiState.Error -> {
+                    setLoginLoading(false)
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                    viewModel.resetState()
+                }
+                else -> Unit
+            }
         }
     }
 
@@ -99,22 +109,7 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
-        setLoginLoading(true, "Đang đăng nhập...")
-
-        auth.signInWithEmailAndPassword(email, password)
-            .addOnSuccessListener { authResult ->
-                val user = authResult.user
-                if (user == null) {
-                    setLoginLoading(false)
-                    Toast.makeText(this, "Không tìm thấy thông tin người dùng", Toast.LENGTH_SHORT).show()
-                    return@addOnSuccessListener
-                }
-                completeLogin(user)
-            }
-            .addOnFailureListener { e ->
-                setLoginLoading(false)
-                Toast.makeText(this, "Đăng nhập thất bại: ${e.message}", Toast.LENGTH_LONG).show()
-            }
+        viewModel.loginWithEmail(email, password)
     }
 
     @Suppress("DEPRECATION", "DiscouragedApi")
@@ -139,70 +134,6 @@ class LoginActivity : AppCompatActivity() {
         client.signOut().addOnCompleteListener {
             googleSignInLauncher.launch(client.signInIntent)
         }
-    }
-
-    private fun signInWithGoogleToken(idToken: String) {
-        val credential = GoogleAuthProvider.getCredential(idToken, null)
-        auth.signInWithCredential(credential)
-            .addOnSuccessListener { authResult ->
-                val user = authResult.user
-                if (user == null) {
-                    setLoginLoading(false)
-                    Toast.makeText(this, "Không lấy được tài khoản sau khi đăng nhập Google", Toast.LENGTH_SHORT).show()
-                    return@addOnSuccessListener
-                }
-                completeLogin(user)
-            }
-            .addOnFailureListener { e ->
-                setLoginLoading(false)
-                Toast.makeText(this, "Xác thực Firebase với Google thất bại: ${e.message}", Toast.LENGTH_LONG).show()
-            }
-    }
-
-    private fun completeLogin(firebaseUser: FirebaseUser) {
-        val uid = firebaseUser.uid
-        firestore.collection("users").document(uid).get()
-            .addOnSuccessListener { document ->
-                if (document.exists()) {
-                    val role = Role.fromString(document.getString("role"))
-                    finishLoginNavigation(uid, role)
-                } else {
-                    val newUser = User(
-                        id = uid,
-                        fullName = firebaseUser.displayName.orEmpty().ifBlank { "Người dùng Google" },
-                        email = firebaseUser.email.orEmpty(),
-                        role = Role.CUSTOMER
-                    )
-                    firestore.collection("users").document(uid).set(newUser)
-                        .addOnSuccessListener {
-                            finishLoginNavigation(uid, Role.CUSTOMER)
-                        }
-                        .addOnFailureListener { e ->
-                            setLoginLoading(false)
-                            Toast.makeText(this, "Lỗi tạo hồ sơ tài khoản: ${e.message}", Toast.LENGTH_SHORT).show()
-                        }
-                }
-            }
-            .addOnFailureListener { e ->
-                setLoginLoading(false)
-                Toast.makeText(this, "Lỗi lấy dữ liệu tài khoản: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-    }
-
-    private fun finishLoginNavigation(uid: String, role: Role) {
-        setLoginLoading(false)
-        sessionManager.saveUserSession(uid, role)
-        Toast.makeText(this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show()
-
-        val targetActivity = when (role) {
-            Role.ADMIN, Role.STAFF -> AdminActivity::class.java
-            Role.CUSTOMER -> MainActivity::class.java
-        }
-
-        val intent = Intent(this, targetActivity)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        startActivity(intent)
-        finish()
     }
 
     private fun setLoginLoading(isLoading: Boolean, buttonText: String = "Đăng nhập") {

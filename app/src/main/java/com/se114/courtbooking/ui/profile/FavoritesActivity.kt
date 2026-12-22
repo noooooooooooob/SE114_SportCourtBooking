@@ -2,35 +2,28 @@ package com.se114.courtbooking.ui.profile
 
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
-import com.google.android.gms.tasks.Task
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Facility
-import com.se114.courtbooking.data.repository.FacilityRepository
-import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.ActivityFavoritesBinding
 import com.se114.courtbooking.ui.court.FacilityAdapter
 import com.se114.courtbooking.ui.court.FacilityBookingActivity
-import com.se114.courtbooking.ui.court.FacilityResult
 import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class FavoritesActivity : AppCompatActivity() {
     private lateinit var binding: ActivityFavoritesBinding
+    private val viewModel: FavoritesViewModel by viewModels()
     private val adapter = FacilityAdapter(
         onFacilityClicked = { startActivity(FacilityBookingActivity.createIntent(this, it)) },
         onRemoveFavorite = ::confirmRemoval
     )
-    private var listener: ListenerRegistration? = null
-    private var catalog: Task<List<Facility>>? = null
-    private var favoriteIds: List<String>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,56 +37,45 @@ class FavoritesActivity : AppCompatActivity() {
         }
         binding.btnBack.setOnClickListener { finish() }
         binding.favoritesList.adapter = adapter
+        observeViewModel()
     }
 
     override fun onStart() {
         super.onStart()
-        observeFavorites()
+        viewModel.startObserving()
     }
 
     override fun onStop() {
-        listener?.remove()
-        listener = null
-        catalog = null
+        viewModel.stopObserving()
         super.onStop()
     }
 
-    private fun observeFavorites() {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        if (uid == null) {
-            Toast.makeText(this, R.string.voyager_login_required, Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
-        listener?.remove()
-        listener = FavoriteFacilities.listen(uid) { ids ->
-            favoriteIds = ids
-            when {
-                ids == null -> showState(R.string.profile_favorites_error, retry = true)
-                ids.isEmpty() -> showState(R.string.profile_empty_favorites)
-                else -> loadFavorites(ids)
+    private fun observeViewModel() {
+        viewModel.state.observe(this) { state ->
+            when (state) {
+                FavoritesUiState.Loading -> {
+                    binding.loading.isVisible = true
+                    binding.state.isVisible = false
+                    binding.favoritesList.isVisible = false
+                }
+                FavoritesUiState.Unauthenticated -> {
+                    Toast.makeText(this, R.string.voyager_login_required, Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                is FavoritesUiState.Empty -> showState(state.titleRes, state.retry)
+                is FavoritesUiState.Loaded -> {
+                    adapter.submitList(state.items)
+                    binding.loading.isVisible = false
+                    binding.state.isVisible = false
+                    binding.favoritesList.isVisible = true
+                }
             }
         }
-    }
-
-    private fun loadFavorites(ids: List<String>) {
-        val request = catalog ?: FacilityRepository().getActiveFacilities().also { catalog = it }
-        request.addOnCompleteListener(this) { task ->
-            if (favoriteIds != ids) return@addOnCompleteListener
-            if (!task.isSuccessful) {
-                catalog = null
-                showState(R.string.profile_favorites_error, retry = true)
-                return@addOnCompleteListener
+        viewModel.toastRes.observe(this) { messageRes ->
+            if (messageRes != null) {
+                Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
+                viewModel.consumeToast()
             }
-            val saved = FavoriteFacilities.newestFirst(ids, task.result)
-            if (saved.isEmpty()) {
-                showState(R.string.profile_favorites_unavailable)
-                return@addOnCompleteListener
-            }
-            adapter.submitList(saved.map { FacilityResult(it, distanceKm = null) })
-            binding.loading.isVisible = false
-            binding.state.isVisible = false
-            binding.favoritesList.isVisible = true
         }
     }
 
@@ -107,9 +89,7 @@ class FavoritesActivity : AppCompatActivity() {
         binding.stateAction.setText(if (retry) R.string.court_search_retry else R.string.court_search_title)
         binding.stateAction.setOnClickListener {
             if (retry) {
-                binding.state.isVisible = false
-                binding.loading.isVisible = true
-                observeFavorites()
+                viewModel.startObserving()
             } else {
                 setResult(RESULT_OK)
                 finish()
@@ -118,15 +98,11 @@ class FavoritesActivity : AppCompatActivity() {
     }
 
     private fun confirmRemoval(facility: Facility) {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         MaterialAlertDialogBuilder(this)
             .setMessage(getString(R.string.profile_remove_favorite_confirm, facility.name))
             .setNegativeButton(R.string.court_search_cancel, null)
             .setPositiveButton(R.string.profile_remove_favorite) { _, _ ->
-                FavoriteFacilities.remove(uid, facility.id).addOnCompleteListener(this) { task ->
-                    val message = if (task.isSuccessful) R.string.profile_favorite_removed else R.string.favorite_update_error
-                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-                }
+                viewModel.removeFavorite(facility.id)
             }.show()
     }
 }
