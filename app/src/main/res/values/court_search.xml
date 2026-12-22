@@ -1,21 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="court_ink">#0C1837</color>
-    <color name="court_muted">#4E6180</color>
-    <color name="court_stroke">#E4ECEE</color>
-    <color name="court_accent">#007A57</color>
-    <color name="court_action">#00875F</color>
-    <color name="court_mint">#E6F7F1</color>
-    <color name="court_background">#FCFDFC</color>
+    <color name="court_ink">@color/home_ink</color>
+    <color name="court_muted">@color/home_muted</color>
+    <color name="court_stroke">@color/home_stroke</color>
+    <color name="court_accent">@color/night_accent</color>
+    <color name="court_action">@color/night_accent</color>
+    <color name="court_mint">@color/home_mint</color>
+    <color name="court_photo_scrim">#D9040E20</color>
 
-    <style name="Theme.Smash.CourtSearch" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/court_accent</item>
-        <item name="colorOnSurface">@color/court_ink</item>
-        <item name="android:windowBackground">@color/court_background</item>
+    <style name="Theme.Smash.CourtSearch" parent="Theme.SE114_SportCourtBooking" />
+
+    <style name="Widget.Smash.SearchPanel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">18dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/bg_night_calendar</item>
+        <item name="android:padding">14dp</item>
+    </style>
+
+    <style name="Widget.Smash.CourtQuery" parent="Widget.AppCompat.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">50dp</item>
+        <item name="android:background">@drawable/bg_court_query</item>
+        <item name="android:drawableStart">@drawable/ic_court_search</item>
+        <item name="android:drawableTint">@color/court_accent</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:imeOptions">actionSearch</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/court_ink</item>
+        <item name="android:textColorHint">@color/court_muted</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Widget.Smash.SearchAction" parent="NightPrimaryButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:minHeight">48dp</item>
     </style>
 
     <style name="Widget.Smash.CourtPill" parent="Widget.AppCompat.Button">
         <item name="android:background">@drawable/bg_court_pill</item>
+        <item name="android:drawableTint">@color/court_accent</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:paddingHorizontal">9dp</item>
@@ -26,6 +55,14 @@
         <item name="android:textSize">13sp</item>
         <item name="android:ellipsize">end</item>
         <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="Widget.Smash.CourtPill.Choice">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:drawableEnd">@drawable/ic_court_down</item>
+        <item name="android:paddingHorizontal">8dp</item>
     </style>
 
     <string name="smashflow_name">SmashFlow</string>

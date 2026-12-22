@@ -9,15 +9,4 @@
     <string name="edit_profile_save_error">Chưa lưu được thay đổi. Vui lòng thử lại.</string>
     <string name="edit_profile_conflict">Thông tin vừa thay đổi trên thiết bị khác. Tải lại hồ sơ để xem thông tin mới trước khi chỉnh sửa.</string>
     <string name="edit_profile_reload">Tải lại hồ sơ</string>
-
-    <style name="Widget.Smash.ProfileField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">16dp</item>
-        <item name="boxBackgroundColor">@color/white</item>
-        <item name="boxCornerRadiusTopStart">14dp</item>
-        <item name="boxCornerRadiusTopEnd">14dp</item>
-        <item name="boxCornerRadiusBottomStart">14dp</item>
-        <item name="boxCornerRadiusBottomEnd">14dp</item>
-    </style>
 </resources>

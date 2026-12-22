@@ -1,0 +1,32 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:layout_marginHorizontal="1dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:clickable="true"
+    android:focusable="true"
+    android:paddingVertical="3dp">
+
+    <TextView
+        android:id="@+id/weekday"
+        style="@style/WeekMeta"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/number"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginTop="3dp"
+        android:gravity="center"
+        android:textStyle="bold"
+        android:textSize="16sp" />
+
+    <View
+        android:id="@+id/dot"
+        android:layout_width="5dp"
+        android:layout_height="5dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_week_dot" />
+</LinearLayout>

@@ -30,6 +30,7 @@ import com.se114.courtbooking.data.model.Review
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
 import com.se114.courtbooking.databinding.ItemRecurringSessionBinding
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -59,15 +60,17 @@ class BookingDetailActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableNightEdgeToEdge()
         binding = ActivityBookingDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         // Thêm khoảng trống cho system bars để màn cuộn không bị che nội dung.
         ViewCompat.setOnApplyWindowInsetsListener(binding.detailRoot) { view, insets ->
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
             )
-            view.updatePadding(top = bars.top, bottom = bars.bottom)
+            view.updatePadding(left = bars.left, top = bars.top, right = bars.right, bottom = bars.bottom)
             insets
         }
 

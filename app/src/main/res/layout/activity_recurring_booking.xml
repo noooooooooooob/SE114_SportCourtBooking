@@ -1,54 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC">
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="76dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:gravity="center_vertical"
+        android:minHeight="44dp"
+        android:text="Đặt lịch cố định"
+        android:textColor="@color/home_ink"
+        android:textSize="22sp"
+        android:textStyle="bold" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="120dp">
-
-            <!-- Top Header Bar -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingTop="16dp"
-                android:paddingBottom="12dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="56dp"
-                    android:text="Đặt lịch cố định"
-                    android:textColor="#111827"
-                    android:textSize="20sp"
-                    android:gravity="center_vertical"
-                    android:textStyle="bold" />
-            </LinearLayout>
+            android:paddingBottom="16dp">
 
             <!-- Card thông tin sân và giá thuê -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/NightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="0dp">
+                android:layout_marginTop="8dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -59,8 +50,8 @@
 
                     <com.google.android.material.imageview.ShapeableImageView
                         android:id="@+id/ivCourtThumb"
-                        android:layout_width="76dp"
-                        android:layout_height="76dp"
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
                         android:scaleType="centerCrop"
                         android:src="@drawable/court_photo_placeholder"
                         app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium" />
@@ -76,7 +67,7 @@
                             android:id="@+id/tvCourtName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             tools:text="SmashBadminton Center" />
@@ -92,7 +83,7 @@
                                 android:layout_width="14dp"
                                 android:layout_height="14dp"
                                 android:src="@drawable/ic_pin"
-                                app:tint="#6B7280" />
+                                app:tint="@color/home_muted" />
 
                             <TextView
                                 android:id="@+id/tvCourtAddress"
@@ -101,7 +92,7 @@
                                 android:layout_marginStart="4dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:textColor="#6B7280"
+                                android:textColor="@color/home_muted"
                                 android:textSize="12sp"
                                 tools:text="123 Nguyễn Văn A, Quận 1" />
                         </LinearLayout>
@@ -111,7 +102,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textColor="#00B578"
+                            android:textColor="@color/night_accent"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             tools:text="80.000đ/giờ" />
@@ -132,14 +123,14 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:src="@drawable/ic_calendar"
-                    app:tint="#00B578" />
+                    app:tint="@color/night_accent" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="Chọn ngày trong tuần"
-                    android:textColor="#111827"
+                    android:textColor="@color/home_ink"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -167,14 +158,14 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:src="@drawable/ic_clock"
-                    app:tint="#00B578" />
+                    app:tint="@color/night_accent" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="Chọn khung giờ"
-                    android:textColor="#111827"
+                    android:textColor="@color/home_ink"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -201,28 +192,24 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:src="@drawable/ic_calendar"
-                    app:tint="#00B578" />
+                    app:tint="@color/night_accent" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="Thời gian áp dụng"
-                    android:textColor="#111827"
+                    android:textColor="@color/home_ink"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/NightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="10dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#D5E8E2"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="10dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -238,11 +225,13 @@
 
                         <Button
                             android:id="@+id/btnPreviousMonth"
+                            android:padding="0dp"
+                            android:contentDescription="@string/booking_previous_month"
                             style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:text="‹"
-                            android:textColor="#008060"
+                            android:textColor="@color/booking_choice_text"
                             android:textSize="26sp" />
 
                         <TextView
@@ -251,17 +240,19 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <Button
                             android:id="@+id/btnNextMonth"
+                            android:padding="0dp"
+                            android:contentDescription="@string/booking_next_month"
                             style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:text="›"
-                            android:textColor="#008060"
+                            android:textColor="@color/booking_choice_text"
                             android:textSize="26sp" />
                     </LinearLayout>
 
@@ -275,7 +266,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:textColor="#008060"
+                        android:textColor="@color/night_mint"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -284,21 +275,18 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Màu xanh đánh dấu ngày đặt theo thứ đã chọn. Vuốt để đổi tháng. Chạm hai ngày để chọn khoảng áp dụng."
-                        android:textColor="#64748B"
+                        android:textColor="@color/home_muted"
                         android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <!-- Mục 4: Tóm tắt lịch đặt -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/NightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="20dp"
-                app:cardBackgroundColor="#F0FDF4"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#DCFCE7"
-                app:strokeWidth="1dp">
+                app:cardBackgroundColor="@color/home_mint">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -316,117 +304,76 @@
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:src="@drawable/ic_info_circle"
-                            app:tint="#00B578" />
+                            app:tint="@color/night_accent" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="Tóm tắt lịch đặt"
-                            android:textColor="#065F46"
+                            android:textColor="@color/night_mint"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tvSummaryDays"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:textColor="@color/home_ink"
+                        android:textSize="14sp"
+                        tools:text="Thứ 3 và Thứ 5 hằng tuần" />
+
+                    <TextView
+                        android:id="@+id/tvSummaryTimeRange"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/home_ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        tools:text="18:00 – 20:00 (4 khung)" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="12dp"
+                        android:background="@color/home_stroke" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <!-- Cột trái: Các thứ + Khung giờ -->
-                        <LinearLayout
+                        <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:text="Tổng chi phí dự kiến"
+                            android:textColor="@color/home_ink"
+                            android:textSize="13sp" />
 
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <ImageView
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:src="@drawable/ic_check"
-                                    app:tint="#00B578" />
-
-                                <TextView
-                                    android:id="@+id/tvSummaryDays"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:textColor="#1F2937"
-                                    android:textSize="13sp"
-                                    tools:text="Thứ 3 và Thứ 5 hằng tuần" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <ImageView
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:src="@drawable/ic_check"
-                                    app:tint="#00B578" />
-
-                                <TextView
-                                    android:id="@+id/tvSummaryTimeRange"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:textColor="#1F2937"
-                                    android:textSize="13sp"
-                                    tools:text="18:00 – 20:00 (4 khung)" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <!-- Đường kẻ dọc chia cách -->
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="match_parent"
-                            android:layout_marginHorizontal="12dp"
-                            android:background="#D1D5DB" />
-
-                        <!-- Cột phải: Tổng chi phí dự kiến -->
-                        <LinearLayout
+                        <TextView
+                            android:id="@+id/tvSummaryPrice"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:gravity="end"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Tổng chi phí dự kiến"
-                                android:textColor="#6B7280"
-                                android:textSize="11sp" />
-
-                            <TextView
-                                android:id="@+id/tvSummaryPrice"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:textColor="#00B578"
-                                android:textSize="16sp"
-                                android:textStyle="bold"
-                                tools:text="160.000đ" />
-
-                            <TextView
-                                android:id="@+id/tvSummaryDiscount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:textColor="#008060"
-                                android:textSize="11sp" />
-                        </LinearLayout>
+                            android:layout_marginStart="8dp"
+                            android:textColor="@color/night_accent"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            tools:text="1.280.000đ" />
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvSummaryDiscount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="end"
+                        android:textColor="@color/night_mint"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -437,24 +384,19 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="@color/white"
-        android:elevation="12dp"
+        android:background="@color/night_canvas"
         android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="24dp">
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnConfirmRecurring"
+            style="@style/NightPrimaryButton"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:backgroundTint="#00B578"
-            android:text="Xác nhận đặt lịch"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
+            android:layout_height="wrap_content"
+            android:minHeight="52dp"
             android:textSize="16sp"
-            android:textStyle="bold"
-            app:cornerRadius="16dp" />
+            android:text="Xác nhận đặt lịch" />
     </LinearLayout>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

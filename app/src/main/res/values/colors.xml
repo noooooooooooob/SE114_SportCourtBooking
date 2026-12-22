@@ -1,25 +1,31 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Màu mặc định hệ thống -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- BẢNG MÀU CHỦ ĐẠO SMASHFLOW -->
-    <color name="smash_primary">#00B578</color>       <!-- Xanh ngọc nút bấm & link -->
-    <color name="smash_text_title">#111827</color>    <!-- Đen đậm chữ tiêu đề -->
-    <color name="smash_text_sub">#6B7280</color>      <!-- Xám chữ phụ -->
-    <color name="smash_stroke">#E5E7EB</color>        <!-- Viền xám mảnh -->
-    <color name="background">#FAFAFA</color>          <!-- nền nhẹ */ -->
+    <color name="night_canvas">#040E20</color>
+    <color name="night_surface">#171F37</color>
+    <color name="night_raised">#252D45</color>
+    <color name="night_accent">#CDFF55</color>
+    <color name="night_on_accent">#0B1B2E</color>
+    <color name="night_mint">#77F2C2</color>
+    <color name="night_danger">#FF9BAE</color>
+    <color name="night_warning">#FFD184</color>
 
-    <color name="home_background">#FCFDFC</color>
-    <color name="home_ink">#172235</color>
-    <color name="home_muted">#66748D</color>
-    <color name="home_hint">#8490A5</color>
-    <color name="home_stroke">#E1E6EC</color>
-    <color name="home_mint">#E1F7F1</color>
-    <color name="booking_detail_card">#F8FAFC</color>
-    <color name="booking_status_confirmed_text">#008A5B</color>
-    <color name="booking_status_pending_text">#A65E08</color>
-    <color name="booking_status_completed_text">#2864C5</color>
-    <color name="booking_status_cancelled_text">#C44755</color>
+    <color name="home_background">@color/night_canvas</color>
+    <color name="home_ink">#F5F8FF</color>
+    <color name="home_muted">#B7C4D9</color>
+    <color name="home_hint">#95A6C0</color>
+    <color name="home_stroke">#38455C</color>
+    <color name="home_mint">#1B473F</color>
+    <color name="smash_primary">@color/night_accent</color>
+    <color name="smash_text_title">@color/home_ink</color>
+    <color name="smash_text_sub">@color/home_muted</color>
+    <color name="smash_stroke">@color/home_stroke</color>
+    <color name="background">@color/night_canvas</color>
+
+    <color name="booking_detail_card">@color/night_surface</color>
+    <color name="booking_status_confirmed_text">@color/night_mint</color>
+    <color name="booking_status_pending_text">@color/night_warning</color>
+    <color name="booking_status_completed_text">#A8D1FF</color>
+    <color name="booking_status_cancelled_text">@color/night_danger</color>
 </resources>

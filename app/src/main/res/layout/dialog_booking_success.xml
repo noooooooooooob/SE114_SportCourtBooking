@@ -17,7 +17,7 @@
     <com.google.android.material.card.MaterialCardView
         android:layout_width="64dp"
         android:layout_height="64dp"
-        app:cardBackgroundColor="#E6F9F0"
+        app:cardBackgroundColor="@color/night_accent"
         app:cardCornerRadius="32dp"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
@@ -27,7 +27,7 @@
             android:layout_height="match_parent"
             android:padding="16dp"
             android:src="@drawable/ic_check"
-            app:tint="#00B578" />
+            app:tint="@color/night_on_accent" />
     </com.google.android.material.card.MaterialCardView>
 
     <TextView
@@ -37,8 +37,8 @@
         android:layout_marginTop="14dp"
         android:gravity="center"
         android:text="Đặt sân thành công!"
-        android:textColor="#111827"
-        android:textSize="19sp"
+        android:textColor="@color/home_ink"
+        android:textSize="21sp"
         android:textStyle="bold" />
 
     <TextView
@@ -50,7 +50,7 @@
         android:paddingHorizontal="12dp"
         android:paddingVertical="4dp"
         android:text="Đã xác nhận"
-        android:textColor="#00B578"
+        android:textColor="@color/night_mint"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -62,34 +62,26 @@
         android:background="@drawable/bg_success_summary"
         android:lineSpacingExtra="6dp"
         android:padding="14dp"
-        android:textColor="#374151"
+        android:textColor="@color/home_ink"
         android:textSize="15sp"
         tools:text="Mã vé: BK20261208123\nSân: SmashBadminton Center • Sân 01\nTổng tiền: 160.000đ" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnViewBookingDetail"
+        style="@style/NightPrimaryButton"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
+        android:minHeight="50dp"
         android:layout_marginTop="16dp"
-        android:backgroundTint="#00B578"
-        android:text="Xem chi tiết lịch đặt"
-        android:textAllCaps="false"
-        android:textColor="@color/white"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        app:cornerRadius="12dp" />
+        android:text="Xem chi tiết lịch đặt" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnBackToSearch"
-        style="@style/Widget.Material3.Button.OutlinedButton"
+        style="@style/NightOutlineButton"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
+        android:minHeight="50dp"
         android:layout_marginTop="8dp"
-        android:text="Về danh sách sân"
-        android:textAllCaps="false"
-        android:textColor="#4B5563"
-        android:textSize="14sp"
-        app:cornerRadius="12dp"
-        app:strokeColor="#E5E7EB" />
+        android:text="Về danh sách sân" />
 </LinearLayout>
 </androidx.core.widget.NestedScrollView>

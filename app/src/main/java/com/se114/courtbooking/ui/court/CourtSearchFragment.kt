@@ -92,13 +92,11 @@ class CourtSearchFragment : Fragment() {
         results.adapter = ConcatAdapter(HeaderAdapter(header.root), adapter)
 
         ViewCompat.setOnApplyWindowInsetsListener(results) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            // MainActivity already applies the system bars and cutout to the pager.
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
             val bottomGap = (16 * resources.displayMetrics.density).toInt()
-            results.updatePadding(
-                left = bars.left, top = bars.top, right = bars.right,
-                bottom = maxOf(bars.bottom, keyboard.bottom) + bottomGap
-            )
+            results.updatePadding(bottom = (keyboard.bottom - bars.bottom).coerceAtLeast(0) + bottomGap)
             insets
         }
 

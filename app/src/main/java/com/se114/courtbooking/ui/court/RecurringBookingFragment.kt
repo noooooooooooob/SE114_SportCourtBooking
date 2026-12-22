@@ -5,7 +5,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -154,7 +153,7 @@ class RecurringBookingFragment : Fragment() {
         daysOfWeek.forEach { dayItem ->
             val itemBinding = ItemRecurringDayBinding.inflate(layoutInflater, binding.layoutDaysOfWeek, false)
             itemBinding.tvDayShort.text = dayItem.shortName
-            itemBinding.tvDayFull.text = dayItem.fullName
+            itemBinding.cardDay.contentDescription = dayItem.fullName
 
             updateDayItemView(itemBinding, dayItem.isSelected)
 
@@ -170,19 +169,8 @@ class RecurringBookingFragment : Fragment() {
     }
 
     private fun updateDayItemView(b: ItemRecurringDayBinding, isSelected: Boolean) {
-        if (isSelected) {
-            b.cardDay.setCardBackgroundColor(Color.parseColor("#00B578"))
-            b.cardDay.strokeColor = Color.parseColor("#00B578")
-            b.tvDayShort.setTextColor(Color.WHITE)
-            b.tvDayFull.setTextColor(Color.WHITE)
-            b.ivCheckBadge.visibility = View.VISIBLE
-        } else {
-            b.cardDay.setCardBackgroundColor(Color.WHITE)
-            b.cardDay.strokeColor = Color.parseColor("#E5E7EB")
-            b.tvDayShort.setTextColor(Color.parseColor("#1F2937"))
-            b.tvDayFull.setTextColor(Color.parseColor("#6B7280"))
-            b.ivCheckBadge.visibility = View.GONE
-        }
+        b.cardDay.isSelected = isSelected
+        b.ivCheckBadge.visibility = if (isSelected) View.VISIBLE else View.GONE
     }
 
     private fun setupTimeSlots() {
@@ -547,25 +535,7 @@ class RecurringBookingFragment : Fragment() {
 
         override fun onBindViewHolder(holder: SlotViewHolder, position: Int) {
             val slot = allSlots[position]
-            holder.b.tvSlotTime.text = slot.label
-
-            when {
-                slot.isBooked -> {
-                    holder.b.cardSlot.setCardBackgroundColor(Color.parseColor("#F3F4F6"))
-                    holder.b.cardSlot.strokeColor = Color.parseColor("#E5E7EB")
-                    holder.b.tvSlotTime.setTextColor(Color.parseColor("#9CA3AF"))
-                }
-                slot.isSelected -> {
-                    holder.b.cardSlot.setCardBackgroundColor(Color.parseColor("#00B578"))
-                    holder.b.cardSlot.strokeColor = Color.parseColor("#00B578")
-                    holder.b.tvSlotTime.setTextColor(Color.WHITE)
-                }
-                else -> {
-                    holder.b.cardSlot.setCardBackgroundColor(Color.WHITE)
-                    holder.b.cardSlot.strokeColor = Color.parseColor("#E5E7EB")
-                    holder.b.tvSlotTime.setTextColor(Color.parseColor("#374151"))
-                }
-            }
+            holder.b.showTimeSlot(slot.label, slot.isSelected, slot.isBooked)
 
             holder.itemView.setOnClickListener {
                 onSlotClicked(holder.bindingAdapterPosition)

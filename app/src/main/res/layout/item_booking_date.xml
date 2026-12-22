@@ -4,15 +4,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardDate"
-    android:layout_width="48dp"
+    android:layout_width="56dp"
     android:layout_height="62dp"
     android:layout_marginEnd="8dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="12dp"
+    app:cardBackgroundColor="@color/booking_choice_fill"
+    app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
-    app:strokeColor="#E5E7EB"
+    app:strokeColor="@color/booking_choice_stroke"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -25,9 +25,8 @@
             android:id="@+id/tvDayOfWeek"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#6B7280"
+            android:textColor="@color/booking_choice_text"
             android:textSize="12sp"
-            android:textStyle="bold"
             tools:text="T3" />
 
         <TextView
@@ -35,8 +34,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="#1F2937"
-            android:textSize="12sp"
+            android:textColor="@color/booking_choice_text"
+            android:textSize="14sp"
+            android:textStyle="bold"
             tools:text="11/11" />
     </LinearLayout>
 

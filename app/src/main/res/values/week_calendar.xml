@@ -1,0 +1,70 @@
+<resources>
+    <string name="schedule_title">Lịch đặt của tôi</string>
+    <string name="schedule_filter">Loại lịch</string>
+    <string name="schedule_all">Tất cả</string>
+    <string name="schedule_single">Lịch lẻ</string>
+    <string name="schedule_fixed">Cố định</string>
+    <string name="schedule_upcoming">Sắp tới</string>
+    <string name="schedule_completed">Hoàn thành</string>
+    <string name="schedule_cancelled">Đã hủy</string>
+    <string name="schedule_next">Tuần sau</string>
+    <string name="schedule_previous">Tuần trước</string>
+    <string name="schedule_current">Tuần này</string>
+    <string name="schedule_month">Tháng %1$d, %2$d</string>
+    <string name="schedule_whole_week">Xem cả tuần</string>
+    <string name="schedule_count">%1$d buổi</string>
+    <string name="schedule_hours">%1$d giờ</string>
+    <string name="schedule_minutes">%1$d phút</string>
+    <string name="schedule_empty_week">Không có lịch phù hợp trong tuần</string>
+    <string name="schedule_empty_day">Ngày này chưa có lịch phù hợp</string>
+    <string name="schedule_error">Không tải được lịch đặt. Kiểm tra kết nối rồi thử lại.</string>
+    <string name="schedule_nearest">Đến tuần có lịch</string>
+    <string name="schedule_clear">Xem tất cả loại lịch</string>
+    <string name="schedule_undated">Chưa có ngày</string>
+    <string name="schedule_filter_description">Loại lịch, %1$s</string>
+
+    <style name="WeekTab" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingHorizontal">0dp</item>
+        <item name="android:textColor">@color/night_nav_label</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:background">@drawable/bg_week_tab</item>
+        <item name="backgroundTint">@null</item>
+        <item name="iconSize">16dp</item>
+        <item name="iconPadding">5dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconTint">@color/night_nav_label</item>
+    </style>
+    <style name="WeekArrow">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">15dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:src">@drawable/ic_court_next</item>
+        <item name="android:tint">@color/home_ink</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <style name="WeekBadge">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">7dp</item>
+        <item name="android:paddingVertical">4dp</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="WeekMeta">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/home_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+</resources>

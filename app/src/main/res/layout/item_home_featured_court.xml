@@ -2,14 +2,10 @@
 <!-- 320dp is the carousel card's maximum width; the adapter shrinks it to fit narrow screens. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/NightCard"
     android:layout_width="@dimen/home_dp_320"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="@dimen/home_dp_14"
-    app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="@dimen/home_dp_20"
-    app:cardElevation="@dimen/home_dp_3"
-    app:strokeColor="#08E1E6EC"
-    app:strokeWidth="@dimen/home_dp_1">
+    android:layout_marginEnd="@dimen/home_dp_14">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -43,7 +39,7 @@
                     android:layout_height="@dimen/home_dp_17"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_court_star"
-                    app:tint="@color/smash_primary" />
+                    app:tint="@color/night_warning" />
 
                 <TextView
                     android:id="@+id/courtRating"
@@ -51,7 +47,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/home_dp_4"
                     android:text="@string/home_demo_rating"
-                    android:textColor="@color/smash_primary"
+                    android:textColor="@color/home_ink"
                     android:textSize="@dimen/home_sp_14"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -78,7 +74,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:textColor="@color/home_ink"
                     android:textSize="@dimen/home_sp_17"
                     android:textStyle="bold" />
@@ -89,6 +85,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/home_dp_5"
                     android:drawableStart="@drawable/ic_court_pin_small"
+                    android:drawableTint="@color/home_muted"
                     android:drawablePadding="@dimen/home_dp_5"
                     android:ellipsize="end"
                     android:gravity="center_vertical"
@@ -105,7 +102,7 @@
                 android:background="@drawable/bg_home_price"
                 android:paddingHorizontal="@dimen/home_dp_10"
                 android:paddingVertical="@dimen/home_dp_8"
-                android:textColor="@color/smash_primary"
+                android:textColor="@color/night_mint"
                 android:textSize="@dimen/home_sp_13"
                 android:textStyle="bold" />
         </LinearLayout>

@@ -1,195 +1,204 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_home_canvas"
-    android:orientation="vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="36dp">
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:paddingHorizontal="18dp"
+    android:paddingBottom="12dp">
 
-    <!-- 2. TIÊU ĐỀ & PHỤ ĐỀ -->
-    <TextView
-        android:id="@+id/tvTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Lịch đặt của tôi"
-        android:textColor="#111827"
-        android:textSize="28sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvSubtitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Quản lý các lượt đặt sân của bạn"
-        android:textColor="#6B7280"
-        android:textSize="14sp" />
-
-    <!-- 3. BỘ LỌC 3 TAB VỚI ICON CHUẨN FIGMA -->
-    <HorizontalScrollView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:scrollbars="none">
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="13dp"
+            android:gravity="center_vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/tabUpcoming"
-                style="@style/Widget.MaterialComponents.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="10dp"
-                android:backgroundTint="#00B578"
-                android:text="Sắp tới"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="13sp"
-                app:cornerRadius="22dp"
-                app:icon="@drawable/ic_court_calendar"
-                app:iconSize="16dp"
-                app:iconTint="@color/white" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:letterSpacing="-0.025"
+                android:text="@string/schedule_title"
+                android:textStyle="bold"
+                android:textColor="@color/home_ink"
+                android:textSize="27sp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/tabCompleted"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="10dp"
-                android:text="Đã hoàn thành"
-                android:textAllCaps="false"
-                android:textColor="#6B7280"
-                android:textSize="13sp"
-                app:cornerRadius="22dp"
-                app:icon="@drawable/ic_check"
-                app:iconSize="16dp"
-                app:iconTint="#6B7280"
-                app:strokeColor="#E5E7EB" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/tabCancelled"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="Đã hủy"
-                android:textAllCaps="false"
-                android:textColor="#6B7280"
-                android:textSize="13sp"
-                app:cornerRadius="22dp"
-                app:icon="@drawable/ic_close"
-                app:iconSize="16dp"
-                app:iconTint="#6B7280"
-                app:strokeColor="#E5E7EB" />
+            <ImageButton
+                android:id="@+id/filterType"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_night_filter"
+                android:contentDescription="@string/schedule_filter"
+                android:src="@drawable/ic_week_filter"
+                app:tint="@color/night_accent" />
         </LinearLayout>
-    </HorizontalScrollView>
 
-    <!-- 3B. BỘ LỌC LOẠI ĐẶT LỊCH: TẤT CẢ / ĐẶT LỊCH LẺ / ĐẶT LỊCH CỐ ĐỊNH -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/filterTypeAll"
-            style="@style/Widget.MaterialComponents.Button"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginEnd="8dp"
-            android:backgroundTint="#ECFDF5"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="14dp"
-            android:text="Tất cả"
-            android:textAllCaps="false"
-            android:textColor="#00B578"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            app:cornerRadius="19dp"
-            app:strokeColor="#00B578"
-            app:strokeWidth="1dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/filterTypeSingle"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginEnd="8dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="14dp"
-            android:text="Đặt lịch lẻ"
-            android:textAllCaps="false"
-            android:textColor="#6B7280"
-            android:textSize="12sp"
-            app:cornerRadius="19dp"
-            app:icon="@drawable/ic_calendar"
-            app:iconSize="14dp"
-            app:iconTint="#6B7280"
-            app:strokeColor="#E5E7EB" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/filterTypeRecurring"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="14dp"
-            android:text="Đặt lịch cố định"
-            android:textAllCaps="false"
-            android:textColor="#6B7280"
-            android:textSize="12sp"
-            app:cornerRadius="19dp"
-            app:icon="@drawable/ic_repeat"
-            app:iconSize="14dp"
-            app:iconTint="#6B7280"
-            app:strokeColor="#E5E7EB" />
-    </LinearLayout>
-
-    <!-- 4. DANH SÁCH RECYCLERVIEW -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvBookings"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="16dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp" />
-
-    <!-- 5. TRẠNG THÁI RỖNG -->
-    <LinearLayout
-        android:id="@+id/layoutEmpty"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <ImageView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
-            android:alpha="0.4"
-            android:src="@drawable/ic_court_calendar"
-            app:tint="#00B578" />
-
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Bạn chưa có lịch đặt nào khác"
-            android:textColor="#6B7280"
-            android:textSize="14sp" />
-    </LinearLayout>
+            android:orientation="vertical"
+            android:padding="1dp"
+            android:background="@drawable/bg_night_calendar">
 
-</LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="15dp"
+                android:layout_marginEnd="4dp"
+                android:layout_marginTop="3dp"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/month"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:drawablePadding="8dp"
+                    android:textColor="@color/home_ink"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    app:drawableStartCompat="@drawable/ic_court_calendar"
+                    app:drawableTint="@color/night_accent" />
+
+                <ImageButton
+                    android:id="@+id/previousWeek"
+                    style="@style/WeekArrow"
+                    android:src="@drawable/ic_week_previous"
+                    android:contentDescription="@string/schedule_previous" />
+
+                <ImageButton
+                    android:id="@+id/nextWeek"
+                    style="@style/WeekArrow"
+                    android:contentDescription="@string/schedule_next" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/weekDays"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="7dp"
+                android:layout_marginBottom="10dp"
+                android:layout_marginTop="3dp"
+                android:orientation="horizontal" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/home_stroke" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_week_tabs"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/tabUpcoming"
+                    style="@style/WeekTab"
+                    android:text="@string/schedule_upcoming"
+                    app:icon="@drawable/ic_status_pending" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="15dp"
+                    android:background="@color/home_stroke" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/tabCompleted"
+                    style="@style/WeekTab"
+                    android:layout_weight="1.3"
+                    android:text="@string/schedule_completed"
+                    app:icon="@drawable/ic_status_checked" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="15dp"
+                    android:background="@color/home_stroke" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/tabCancelled"
+                    style="@style/WeekTab"
+                    android:text="@string/schedule_cancelled"
+                    app:icon="@drawable/ic_status_cancelled" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="58dp"
+            android:paddingHorizontal="2dp"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/period"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/home_ink"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/summary"
+                style="@style/WeekMeta"
+                android:minHeight="48dp"
+                android:gravity="center_vertical|end"
+                android:maxWidth="165dp" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvBookings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false" />
+
+        <ProgressBar
+            android:id="@+id/loading"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="32dp" />
+
+        <LinearLayout
+            android:id="@+id/layoutEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingVertical="20dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:padding="15dp"
+                android:background="@drawable/bg_circle_white"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_court_calendar"
+                app:tint="@color/night_accent" />
+
+            <TextView
+                android:id="@+id/emptyMessage"
+                style="@style/WeekMeta"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:textSize="15sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/emptyAction"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -18,6 +18,8 @@ import com.se114.courtbooking.data.model.enums.Role
 import com.se114.courtbooking.databinding.ActivityLoginBinding
 import com.se114.courtbooking.ui.admin.AdminActivity
 import com.se114.courtbooking.utils.SessionManager
+import com.se114.courtbooking.utils.applyFormInsets
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class LoginActivity : AppCompatActivity() {
 
@@ -53,8 +55,10 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableNightEdgeToEdge()
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.applyFormInsets()
 
         // Bấm chuyển sang Đăng ký
         binding.tvGoToRegister.setOnClickListener {

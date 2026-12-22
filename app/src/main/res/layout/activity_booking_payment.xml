@@ -1,22 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/paymentRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC">
+    android:background="@drawable/bg_home_canvas"
+    android:orientation="vertical">
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="110dp">
+            android:paddingBottom="16dp">
 
             <!-- Header -->
             <LinearLayout
@@ -30,36 +32,32 @@
 
                 <ImageView
                     android:id="@+id/btnBack"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:background="@drawable/bg_circle_white"
-                    android:contentDescription="@string/booking_detail_title"
+                    android:contentDescription="@string/court_search_back"
                     android:elevation="2dp"
-                    android:padding="10dp"
+                    android:padding="12dp"
                     android:src="@drawable/ic_back"
-                    app:tint="#1F2937" />
+                    app:tint="@color/night_accent" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
                     android:text="Xác nhận &amp; Thanh toán"
-                    android:textColor="#111827"
+                    android:textColor="@color/home_ink"
                     android:textSize="20sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <!-- Card 1: Thông tin đặt sân -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/NightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="4dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeColor="#E5E7EB"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -78,7 +76,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             tools:text="SmashBadminton Center" />
@@ -90,7 +88,7 @@
                             android:background="@drawable/bg_badge_confirmed"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:textColor="#00B578"
+                            android:textColor="@color/night_mint"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             tools:text="Đặt sân lẻ" />
@@ -101,7 +99,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textColor="#6B7280"
+                        android:textColor="@color/home_muted"
                         android:textSize="12sp"
                         tools:text="123 Nguyễn Văn A, Quận 1" />
 
@@ -109,7 +107,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="12dp"
-                        android:background="#F3F4F6" />
+                        android:background="@color/home_stroke" />
 
                     <!-- Mã đặt dự kiến -->
                     <LinearLayout
@@ -121,7 +119,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Mã đặt sân"
-                            android:textColor="#6B7280"
+                            android:textColor="@color/home_muted"
                             android:textSize="13sp" />
 
                         <TextView
@@ -130,7 +128,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="end"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             tools:text="BK20261208123" />
@@ -147,7 +145,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Sân"
-                            android:textColor="#6B7280"
+                            android:textColor="@color/home_muted"
                             android:textSize="13sp" />
 
                         <TextView
@@ -156,7 +154,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="end"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             tools:text="Sân 01" />
@@ -174,7 +172,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Ngày đặt"
-                            android:textColor="#6B7280"
+                            android:textColor="@color/home_muted"
                             android:textSize="13sp" />
 
                         <TextView
@@ -184,7 +182,7 @@
                             android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:gravity="end"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             tools:text="08/12/2026" />
@@ -204,7 +202,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Thời gian áp dụng"
-                            android:textColor="#6B7280"
+                            android:textColor="@color/home_muted"
                             android:textSize="13sp" />
 
                         <TextView
@@ -214,7 +212,7 @@
                             android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:gravity="end"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             tools:text="08/12/2026 - 08/01/2027 (8 buổi)" />
@@ -231,7 +229,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Khung giờ"
-                            android:textColor="#6B7280"
+                            android:textColor="@color/home_muted"
                             android:textSize="13sp" />
 
                         <TextView
@@ -240,7 +238,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="end"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             tools:text="18:00 - 20:00 (2 giờ)" />
@@ -250,14 +248,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="12dp"
-                        android:background="#F3F4F6" />
+                        android:background="@color/home_stroke" />
 
                     <TextView
                         android:id="@+id/tvDiscountDetail"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
-                        android:textColor="#00875F"
+                        android:textColor="@color/night_mint"
                         android:textSize="14sp"
                         android:visibility="gone" />
 
@@ -272,7 +270,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Tổng thanh toán"
-                            android:textColor="#111827"
+                            android:textColor="@color/home_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -282,7 +280,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="end"
-                            android:textColor="#00B578"
+                            android:textColor="@color/night_accent"
                             android:textSize="20sp"
                             android:textStyle="bold"
                             tools:text="160.000đ" />
@@ -297,22 +295,18 @@
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="18dp"
                 android:text="Thanh toán chuyển khoản QR"
-                android:textColor="#111827"
+                android:textColor="@color/home_ink"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
             <!-- Khung mã QR & Thông tin chuyển khoản -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/NightCard"
                 android:id="@+id/cardQrDetails"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="10dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeColor="#E5E7EB"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="10dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -325,28 +319,30 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Quét mã QR để chuyển khoản"
-                        android:textColor="#111827"
+                        android:textColor="@color/home_ink"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/ivQrCode"
-                        android:layout_width="190dp"
-                        android:layout_height="190dp"
+                        android:layout_width="210dp"
+                        android:layout_height="210dp"
                         android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_home_bottom_nav"
-                        android:padding="8dp"
+                        android:background="@drawable/bg_payment_qr"
+                        android:scaleType="fitCenter"
+                        android:padding="10dp"
+                        android:contentDescription="@string/booking_payment_qr"
                         android:src="@drawable/ic_qr_placeholder" />
 
                     <TextView
                         android:id="@+id/tvBankInfo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="#F8FAFC"
+                        android:layout_marginTop="16dp"
+                        android:background="@drawable/bg_night_field"
                         android:lineSpacingExtra="4dp"
                         android:padding="12dp"
-                        android:textColor="#374151"
+                        android:textColor="@color/home_ink"
                         android:textSize="13sp"
                         tools:text="Ngân hàng: MB Bank\nSTK: 0901234567 • Chủ TK: SMASHFLOW COURT\nNội dung CK: BK20261208123" />
                 </LinearLayout>
@@ -354,15 +350,12 @@
 
             <!-- Ghi chú lưu ý -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/NightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="14dp"
-                app:cardBackgroundColor="#FFFBEB"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#FDE68A"
-                app:strokeWidth="1dp">
+                app:cardBackgroundColor="@color/night_raised">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -376,7 +369,7 @@
                         android:layout_height="18dp"
                         android:layout_marginTop="2dp"
                         android:src="@drawable/ic_info_circle"
-                        app:tint="#D97706" />
+                        app:tint="@color/night_warning" />
 
                     <TextView
                         android:id="@+id/tvPaymentNotice"
@@ -386,7 +379,7 @@
                         android:layout_weight="1"
                         android:lineSpacingExtra="3dp"
                         android:text="Sau khi bạn xác nhận đã thanh toán, lịch đặt của bạn sẽ được xác nhận ngay lập tức."
-                        android:textColor="#92400E"
+                        android:textColor="@color/night_warning"
                         android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -398,24 +391,19 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="@color/white"
-        android:elevation="12dp"
+        android:background="@color/night_canvas"
         android:paddingHorizontal="16dp"
         android:paddingTop="12dp"
         android:paddingBottom="16dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnConfirmPayment"
+            style="@style/NightPrimaryButton"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:backgroundTint="#00B578"
-            android:text="Tôi đã thanh toán"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
+            android:layout_height="wrap_content"
+            android:minHeight="52dp"
             android:textSize="16sp"
-            android:textStyle="bold"
-            app:cornerRadius="16dp" />
+            android:text="Tôi đã thanh toán" />
     </LinearLayout>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

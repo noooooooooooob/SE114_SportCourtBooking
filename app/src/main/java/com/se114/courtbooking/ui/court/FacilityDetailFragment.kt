@@ -31,6 +31,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.ActivityFacilityDetailBinding
+import com.se114.courtbooking.databinding.ItemFacilityReviewBinding
 import com.google.android.material.chip.Chip
 
 class FacilityDetailFragment : Fragment() {
@@ -149,30 +150,12 @@ class FacilityDetailFragment : Fragment() {
                 val rating = (document.get("rating") as? Number)?.toInt()?.coerceIn(1, 5) ?: 0
                 val name = document.getString("customerName").orEmpty().ifBlank { "Khách hàng" }
                 val comment = document.getString("comment").orEmpty()
-                val density = resources.displayMetrics.density
-                val padding = (12 * density).toInt()
-                val item = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(padding, padding, padding, padding)
-                    setBackgroundColor(0xfff1f5f4.toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = (8 * density).toInt() }
-                }
-                item.addView(TextView(requireContext()).apply {
-                    text = name
-                    setTextColor(0xff172338.toInt())
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                })
-                item.addView(TextView(requireContext()).apply {
-                    text = "★".repeat(rating) + "☆".repeat(5 - rating)
-                    setTextColor(0xff008060.toInt())
-                })
-                item.addView(TextView(requireContext()).apply {
-                    text = comment
-                    setTextColor(0xff475569.toInt())
-                })
-                binding.reviewList.addView(item)
+                val item = ItemFacilityReviewBinding.inflate(layoutInflater, binding.reviewList, false)
+                item.reviewer.text = name
+                item.stars.text = "★".repeat(rating) + "☆".repeat(5 - rating)
+                item.stars.contentDescription = getString(R.string.booking_review_rating_summary, rating)
+                item.comment.text = comment
+                binding.reviewList.addView(item.root)
             }
             if (reviewCursors.size > reviewPageIndex) {
                 while (reviewCursors.size > reviewPageIndex) reviewCursors.removeAt(reviewCursors.lastIndex)
@@ -272,6 +255,10 @@ class FacilityDetailFragment : Fragment() {
         fun button(name: String) = Chip(requireContext()).apply {
             text = name
             isCheckable = true
+            setChipBackgroundColorResource(R.color.date_filter_chip_background)
+            setTextColor(context.getColorStateList(R.color.date_filter_chip_text))
+            setCheckedIconTintResource(R.color.night_on_accent)
+            setChipStrokeColorResource(R.color.home_stroke)
             isChecked = name == selectedAmenity
             setOnClickListener {
                 selectedAmenity = if (selectedAmenity == name) null else name
@@ -285,7 +272,7 @@ class FacilityDetailFragment : Fragment() {
             if (urls.isEmpty()) {
                 root.addView(TextView(requireContext()).apply {
                     text = "Chưa có ảnh cho tiện ích này."
-                    setTextColor(0xff64748b.toInt())
+                    setTextColor(context.getColor(R.color.court_muted))
                     setPadding(0, dp(8), 0, dp(8))
                 })
             } else {
@@ -296,8 +283,8 @@ class FacilityDetailFragment : Fragment() {
                         contentDescription = selected
                         background = GradientDrawable().apply {
                             cornerRadius = dp(12).toFloat()
-                            setColor(0xffe2e8f0.toInt())
-                            setStroke(dp(1), 0xffcbd5e1.toInt())
+                            setColor(context.getColor(R.color.night_raised))
+                            setStroke(dp(1), context.getColor(R.color.court_stroke))
                         }
                         clipToOutline = true
                         setOnClickListener { AmenityPhotoDialog.newInstance(selected, urls, urls.indexOf(url)).show(childFragmentManager, "amenityPhotos") }
@@ -306,7 +293,7 @@ class FacilityDetailFragment : Fragment() {
                         foreground = GradientDrawable().apply {
                             cornerRadius = dp(12).toFloat()
                             setColor(Color.TRANSPARENT)
-                            setStroke(dp(2).coerceAtLeast(1), 0xff94a3b8.toInt())
+                            setStroke(dp(1).coerceAtLeast(1), context.getColor(R.color.court_stroke))
                         }
                         addView(photo, FrameLayout.LayoutParams(-1, -1))
                     }

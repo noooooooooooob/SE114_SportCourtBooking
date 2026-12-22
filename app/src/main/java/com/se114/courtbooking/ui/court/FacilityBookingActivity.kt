@@ -2,19 +2,15 @@ package com.se114.courtbooking.ui.court
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
-import android.view.View
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.viewpager2.widget.ViewPager2
-import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.ActivityFacilityBookingBinding
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class FacilityBookingActivity : AppCompatActivity() {
 
@@ -22,7 +18,7 @@ class FacilityBookingActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableNightEdgeToEdge()
         binding = ActivityFacilityBookingBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -55,6 +51,7 @@ class FacilityBookingActivity : AppCompatActivity() {
             openTime, closeTime, description, ratingAvg, ratingCount, images, amenities, amenityImages, discounts
         )
         setupBottomNavClick()
+        updateBottomNavUI(binding.bookingViewPager.currentItem)
         binding.btnBack.setOnClickListener {
             finish()
         }
@@ -101,24 +98,9 @@ class FacilityBookingActivity : AppCompatActivity() {
     }
 
     private fun updateBottomNavUI(position: Int) {
-        val activeColor = ContextCompat.getColor(this, R.color.smash_primary)
-        val inactiveColor = ContextCompat.getColor(this, R.color.home_muted)
-        val inkColor = ContextCompat.getColor(this, R.color.home_ink)
-
-        binding.indicatorDetail.visibility = if (position == 0) View.VISIBLE else View.INVISIBLE
-        binding.iconDetail.setColorFilter(if (position == 0) activeColor else inkColor)
-        binding.labelDetail.setTextColor(if (position == 0) activeColor else inactiveColor)
-        binding.labelDetail.setTypeface(null, if (position == 0) Typeface.BOLD else Typeface.NORMAL)
-
-        binding.indicatorSingle.visibility = if (position == 1) View.VISIBLE else View.INVISIBLE
-        binding.iconSingle.setColorFilter(if (position == 1) activeColor else inkColor)
-        binding.labelSingle.setTextColor(if (position == 1) activeColor else inactiveColor)
-        binding.labelSingle.setTypeface(null, if (position == 1) Typeface.BOLD else Typeface.NORMAL)
-
-        binding.indicatorRecurring.visibility = if (position == 2) View.VISIBLE else View.INVISIBLE
-        binding.iconRecurring.setColorFilter(if (position == 2) activeColor else inkColor)
-        binding.labelRecurring.setTextColor(if (position == 2) activeColor else inactiveColor)
-        binding.labelRecurring.setTypeface(null, if (position == 2) Typeface.BOLD else Typeface.NORMAL)
+        binding.navDetail.isSelected = position == 0
+        binding.navSingle.isSelected = position == 1
+        binding.navRecurring.isSelected = position == 2
     }
 
     companion object {

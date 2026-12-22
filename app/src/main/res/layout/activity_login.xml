@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@drawable/bg_home_canvas"
     android:fillViewport="true">
 
     <LinearLayout
@@ -11,56 +11,72 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="64dp"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="28dp"
         android:paddingBottom="24dp">
 
-        <!-- TIÊU ĐỀ CHÍNH -->
-        <TextView
-            android:id="@+id/tvTitle"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Đăng nhập"
-            android:textColor="@color/smash_text_title"
-            android:textSize="32sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <!-- TIÊU ĐỀ PHỤ -->
-        <TextView
-            android:id="@+id/tvSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Chào mừng bạn quay trở lại SmashFlow"
-            android:textColor="@color/smash_text_sub"
-            android:textSize="15sp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-        <!-- 1. Ô NHẬP EMAIL HOẶC SỐ ĐIỆN THOẠI -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/smashflow_name"
+                    android:textColor="@color/night_accent"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Đăng nhập"
+                    android:textColor="@color/home_ink"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Chào mừng bạn trở lại!"
+                    android:textColor="@color/home_muted"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="106dp"
+                android:layout_height="90dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/shuttle_night" />
+        </LinearLayout>
+
+        <!-- 1. Ô NHẬP EMAIL -->
         <TextView
             android:id="@+id/labelEmail"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
-            android:text="Email hoặc số điện thoại"
+            android:layout_marginTop="28dp"
+            android:text="Email"
             android:textColor="@color/smash_text_title"
             android:textSize="14sp"
             android:textStyle="bold" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilEmail"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:boxCornerRadiusBottomEnd="14dp"
-            app:boxCornerRadiusBottomStart="14dp"
-            app:boxCornerRadiusTopEnd="14dp"
-            app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/smash_primary"
-            app:boxStrokeWidth="1dp"
-            app:hintEnabled="false"
-            app:startIconDrawable="@drawable/ic_mail"
-            app:startIconTint="@color/smash_text_sub">
+            style="@style/Widget.Smash.AuthField"
+            app:startIconDrawable="@drawable/ic_mail">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEmail"
@@ -86,21 +102,9 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilPassword"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:boxCornerRadiusBottomEnd="14dp"
-            app:boxCornerRadiusBottomStart="14dp"
-            app:boxCornerRadiusTopEnd="14dp"
-            app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/smash_primary"
-            app:boxStrokeWidth="1dp"
+            style="@style/Widget.Smash.AuthField"
             app:endIconMode="password_toggle"
-            app:endIconTint="@color/smash_text_sub"
-            app:hintEnabled="false"
-            app:startIconDrawable="@drawable/ic_lock"
-            app:startIconTint="@color/smash_text_sub">
+            app:startIconDrawable="@drawable/ic_lock">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPassword"
@@ -119,7 +123,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
-            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
             android:text="Quên mật khẩu?"
             android:textColor="@color/smash_primary"
             android:textSize="14sp"
@@ -128,22 +133,15 @@
         <!-- 4. NÚT ĐĂNG NHẬP -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogin"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="28dp"
-            android:backgroundTint="@color/smash_primary"
-            android:text="Đăng nhập"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:cornerRadius="27dp" />
+            style="@style/Widget.Smash.FormSubmit"
+            android:layout_marginTop="12dp"
+            android:text="Đăng nhập" />
 
         <!-- 5. ĐƯỜNG KẺ "HOẶC" -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="20dp"
             android:gravity="center"
             android:orientation="horizontal">
 
@@ -158,7 +156,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp"
                 android:text="hoặc"
-                android:textColor="@color/smash_text_sub"
+                android:textColor="@color/home_muted"
                 android:textSize="14sp" />
 
             <View
@@ -171,16 +169,17 @@
         <!-- 5.1 NÚT ĐĂNG NHẬP BẰNG GOOGLE -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGoogleLogin"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/NightOutlineButton"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:layout_marginTop="20dp"
             android:text="Tiếp tục với Google"
             android:textAllCaps="false"
             android:textColor="@color/smash_text_title"
             android:textSize="15sp"
             android:textStyle="bold"
-            app:backgroundTint="@color/white"
+            app:backgroundTint="@color/night_surface"
             app:cornerRadius="27dp"
             app:icon="@drawable/ic_google"
             app:iconGravity="textStart"
@@ -195,7 +194,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:layout_marginTop="24dp"
+            android:gravity="center_vertical"
+            android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
             <TextView
@@ -207,6 +207,9 @@
 
             <TextView
                 android:id="@+id/tvGoToRegister"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
+                android:layout_marginStart="4dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Đăng ký ngay"

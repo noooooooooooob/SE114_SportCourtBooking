@@ -1,11 +1,8 @@
 package com.se114.courtbooking.ui.notifications
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -23,6 +20,8 @@ import com.se114.courtbooking.data.repository.BookingInbox
 import com.se114.courtbooking.data.repository.BookingNotice
 import com.se114.courtbooking.databinding.ActivityNotificationsBinding
 import com.se114.courtbooking.databinding.ItemBookingNoticeBinding
+import com.se114.courtbooking.ui.booking.BookingStatusUi
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class NotificationsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityNotificationsBinding
@@ -33,10 +32,7 @@ class NotificationsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-        )
+        enableNightEdgeToEdge()
         binding = ActivityNotificationsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
@@ -116,6 +112,8 @@ class NotificationsActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val notice = getItem(position)
             with(holder.binding) {
+                val status = BookingStatusUi.styleFor(notice.booking.status)
+                noticeIcon.imageTintList = root.context.getColorStateList(status.textColorRes)
                 noticeTitle.setText(notice.title)
                 noticeBody.text = notice.booking.facilityName.ifBlank {
                     root.context.getString(R.string.inbox_facility)

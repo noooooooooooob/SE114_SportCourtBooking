@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/night_canvas">
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -30,8 +30,8 @@
 
                 <ImageView
                     android:id="@+id/btnFavorite"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:layout_gravity="end|top"
                     android:layout_marginTop="16dp"
                     android:layout_marginEnd="16dp"
@@ -40,9 +40,9 @@
                     android:contentDescription="@string/favorite_add_accessibility"
                     android:elevation="4dp"
                     android:focusable="true"
-                    android:padding="10dp"
+                    android:padding="12dp"
                     android:src="@drawable/ic_heart"
-                    app:tint="#1F2937" />
+                    app:tint="@color/home_ink" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="wrap_content"
@@ -50,7 +50,7 @@
                     android:layout_gravity="bottom|end"
                     android:layout_marginEnd="16dp"
                     android:layout_marginBottom="38dp"
-                    app:cardBackgroundColor="#80000000"
+                    app:cardBackgroundColor="@color/court_photo_scrim"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp">
@@ -61,7 +61,7 @@
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
-                        android:textColor="@color/white"
+                        android:textColor="@color/home_ink"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         tools:text="1 / 4" />
@@ -73,7 +73,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="-24dp"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/night_surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
@@ -88,8 +88,8 @@
                         android:id="@+id/tvCourtName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="#111827"
-                        android:textSize="22sp"
+                        android:textColor="@color/court_ink"
+                        android:textSize="23sp"
                         android:textStyle="bold"
                         tools:text="CLB Cầu Lông Sân Ga" />
 
@@ -105,7 +105,7 @@
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:src="@drawable/ic_pin"
-                            app:tint="#6B7280" />
+                            app:tint="@color/court_muted" />
 
                         <TextView
                             android:id="@+id/tvCourtAddress"
@@ -117,7 +117,7 @@
                             android:clickable="true"
                             android:ellipsize="end"
                             android:focusable="true"
-                            android:maxLines="1"
+                            android:maxLines="2"
                             android:textColor="@color/smash_primary"
                             android:textSize="13sp"
                             tools:text="1 Nguyễn Du, Bến Nghé, Quận 1" />
@@ -127,20 +127,20 @@
                             android:layout_height="wrap_content"
                             android:layout_marginHorizontal="6dp"
                             android:text="|"
-                            android:textColor="#D1D5DB" />
+                            android:textColor="@color/court_stroke" />
 
                         <ImageView
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:src="@drawable/ic_star"
-                            app:tint="#F59E0B" />
+                            app:tint="@color/night_warning" />
 
                         <TextView
                             android:id="@+id/tvRating"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
-                            android:textColor="#374151"
+                            android:textColor="@color/court_ink"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             tools:text="4.6 (18 đánh giá)" />
@@ -150,13 +150,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="16dp"
-                        android:background="#F3F4F6" />
+                        android:background="@color/court_stroke" />
 
                     <!-- Giá thuê -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="#E6F9F0"
+                        app:cardBackgroundColor="@color/court_mint"
                         app:cardCornerRadius="16dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp">
@@ -173,14 +173,14 @@
                                 android:layout_width="22dp"
                                 android:layout_height="22dp"
                                 android:src="@drawable/ic_cash"
-                                app:tint="#00B578" />
+                                app:tint="@color/night_mint" />
 
                             <TextView
                                 android:id="@+id/tvPricePerHour"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
-                                android:textColor="#00B578"
+                                android:textColor="@color/night_mint"
                                 android:textSize="18sp"
                                 android:textStyle="bold"
                                 tools:text="90.000đ/giờ" />
@@ -199,15 +199,15 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_info_circle"
-                            app:tint="#008060" />
+                            app:tint="@color/court_accent" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:text="Thông tin sân"
-                            android:textColor="#111827"
-                            android:textSize="15sp"
+                            android:textColor="@color/court_ink"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -219,7 +219,7 @@
                         android:ellipsize="end"
                         android:lineSpacingExtra="4dp"
                         android:maxLines="2"
-                        android:textColor="#4B5563"
+                        android:textColor="@color/court_muted"
                         android:textSize="14sp"
                         tools:text="Vị trí trung tâm thuận tiện di chuyển, có huấn luyện viên hỗ trợ." />
 
@@ -230,8 +230,10 @@
                         android:layout_gravity="center_horizontal"
                         android:layout_marginTop="4dp"
                         android:padding="6dp"
+                        android:gravity="center"
+                        android:minHeight="48dp"
                         android:text="Xem thêm ∨"
-                        android:textColor="#008060"
+                        android:textColor="@color/court_accent"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -247,15 +249,15 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_star"
-                            app:tint="#008060" />
+                            app:tint="@color/court_accent" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:text="Tiện ích"
-                            android:textColor="#111827"
-                            android:textSize="15sp"
+                            android:textColor="@color/court_ink"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -278,15 +280,15 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_clock"
-                            app:tint="#008060" />
+                            app:tint="@color/court_accent" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:text="Khung giờ hoạt động"
-                            android:textColor="#111827"
-                            android:textSize="15sp"
+                            android:textColor="@color/court_ink"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -295,7 +297,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="#4B5563"
+                        android:textColor="@color/court_muted"
                         android:textSize="14sp"
                         tools:text="05:30 – 23:00" />
 
@@ -304,7 +306,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="24dp"
                         android:text="Đánh giá của khách hàng"
-                        android:textColor="#111827"
+                        android:textColor="@color/court_ink"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -319,7 +321,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:paddingVertical="12dp"
-                        android:textColor="#64748B" />
+                        android:textColor="@color/court_muted" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -329,6 +331,7 @@
 
                         <Button
                             android:id="@+id/previousReviews"
+                            style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Trước" />
@@ -338,10 +341,11 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginHorizontal="8dp"
-                            android:textColor="#111827" />
+                            android:textColor="@color/court_ink" />
 
                         <Button
                             android:id="@+id/nextReviews"
+                            style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Sau" />

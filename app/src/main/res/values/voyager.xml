@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="profile_danger">#B63346</color>
-    <color name="profile_avatar">#C3F1E5</color>
+    <color name="profile_danger">@color/night_danger</color>
+    <color name="profile_avatar">@color/home_mint</color>
     <string name="profile_title">Cá nhân</string>
     <string name="profile_member">Thành viên SmashFlow</string>
     <string name="profile_default_name">Khách hàng</string>

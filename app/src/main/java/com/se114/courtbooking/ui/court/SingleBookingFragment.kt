@@ -2,7 +2,6 @@ package com.se114.courtbooking.ui.court
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -619,19 +618,7 @@ class SingleBookingFragment : Fragment() {
             holder.b.tvDayOfWeek.text = dayOfWeekStr
             holder.b.tvDate.text = dateStr
 
-            if (isSelected) {
-                holder.b.cardDate.strokeColor = Color.parseColor("#00B578")
-                holder.b.cardDate.strokeWidth = (2 * resources.displayMetrics.density).toInt()
-                holder.b.cardDate.setCardBackgroundColor(Color.parseColor("#ECFDF5"))
-                holder.b.tvDayOfWeek.setTextColor(Color.parseColor("#00B578"))
-                holder.b.tvDate.setTextColor(Color.parseColor("#00B578"))
-            } else {
-                holder.b.cardDate.strokeColor = Color.parseColor("#E5E7EB")
-                holder.b.cardDate.strokeWidth = (1 * resources.displayMetrics.density).toInt()
-                holder.b.cardDate.setCardBackgroundColor(Color.WHITE)
-                holder.b.tvDayOfWeek.setTextColor(Color.parseColor("#6B7280"))
-                holder.b.tvDate.setTextColor(Color.parseColor("#1F2937"))
-            }
+            holder.b.cardDate.isSelected = isSelected
 
             holder.itemView.setOnClickListener {
                 val pos = holder.bindingAdapterPosition
@@ -661,25 +648,7 @@ class SingleBookingFragment : Fragment() {
 
         override fun onBindViewHolder(holder: SlotViewHolder, position: Int) {
             val slot = allSlots[position]
-            holder.b.tvSlotTime.text = slot.label
-
-            when {
-                slot.isDisabled -> {
-                    holder.b.cardSlot.setCardBackgroundColor(Color.parseColor("#F3F4F6"))
-                    holder.b.cardSlot.strokeColor = Color.parseColor("#E5E7EB")
-                    holder.b.tvSlotTime.setTextColor(Color.parseColor("#9CA3AF"))
-                }
-                slot.isSelected -> {
-                    holder.b.cardSlot.setCardBackgroundColor(Color.parseColor("#00B578"))
-                    holder.b.cardSlot.strokeColor = Color.parseColor("#00B578")
-                    holder.b.tvSlotTime.setTextColor(Color.WHITE)
-                }
-                else -> {
-                    holder.b.cardSlot.setCardBackgroundColor(Color.WHITE)
-                    holder.b.cardSlot.strokeColor = Color.parseColor("#E5E7EB")
-                    holder.b.tvSlotTime.setTextColor(Color.parseColor("#374151"))
-                }
-            }
+            holder.b.showTimeSlot(slot.label, slot.isSelected, slot.isDisabled)
 
             holder.itemView.setOnClickListener {
                 onSlotClicked(holder.bindingAdapterPosition)

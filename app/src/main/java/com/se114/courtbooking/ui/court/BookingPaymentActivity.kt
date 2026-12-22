@@ -23,6 +23,7 @@ import com.se114.courtbooking.databinding.ActivityBookingPaymentBinding
 import com.se114.courtbooking.databinding.DialogBookingSuccessBinding
 import com.se114.courtbooking.ui.auth.LoginActivity
 import com.se114.courtbooking.ui.booking.BookingDetailActivity
+import com.se114.courtbooking.utils.enableNightEdgeToEdge
 import java.net.URLEncoder
 import java.text.NumberFormat
 import java.util.Locale
@@ -57,6 +58,7 @@ class BookingPaymentActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableNightEdgeToEdge()
         binding = ActivityBookingPaymentBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

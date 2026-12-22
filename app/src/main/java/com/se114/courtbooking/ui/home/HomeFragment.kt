@@ -138,12 +138,12 @@ class HomeFragment : Fragment() {
 
     private fun updateSearchSelections() {
         val today = LocalDate.now(VIETNAM_ZONE)
-        binding.tvHomeDate.text = if (selectedDate == today) {
+        binding.btnChooseDate.text = if (selectedDate == today) {
             getString(R.string.home_today)
         } else {
             selectedDate.format(DATE_LABEL)
         }
-        binding.tvHomeDistrict.text = selectedDistrict
+        binding.btnChooseDistrict.text = selectedDistrict
     }
 
     private fun openCourtSearch() {

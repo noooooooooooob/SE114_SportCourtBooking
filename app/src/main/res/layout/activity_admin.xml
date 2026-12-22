@@ -19,11 +19,12 @@
                 android:id="@+id/btnAdminLogout"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/profile_logout" />
+                android:text="@string/profile_logout"
+                android:textColor="@color/night_danger" />
         </LinearLayout>
 
         <TextView android:id="@+id/adminStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:background="@drawable/bg_court_price" android:padding="14dp"
+            android:layout_marginTop="12dp" android:background="@drawable/bg_night_panel" android:padding="14dp"
             android:text="@string/admin_check_role" android:textColor="@color/home_ink" android:textSize="15sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -42,10 +43,7 @@
                 android:layout_marginTop="4dp" android:text="@string/admin_create_hint"
                 android:textColor="@color/home_muted" android:textSize="14sp" />
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_facility_name">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/facilityName"
@@ -55,10 +53,7 @@
                     android:maxLength="100" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_address">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/facilityAddress"
@@ -68,10 +63,7 @@
                     android:maxLength="250" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_district">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/facilityDistrict"
@@ -81,10 +73,7 @@
                     android:maxLength="80" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_price">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/facilityPrice"
@@ -94,10 +83,7 @@
                     android:maxLength="9" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_court_count">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/courtCount"
@@ -108,10 +94,7 @@
                     android:text="@string/admin_default_count" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_open">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/openTime"
@@ -122,10 +105,7 @@
                     android:text="@string/admin_default_open" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_close">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/closeTime"
@@ -136,10 +116,7 @@
                     android:text="@string/admin_default_close" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_lat">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/latitude"
@@ -149,10 +126,7 @@
                     android:maxLength="18" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_lon">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/longitude"
@@ -162,10 +136,7 @@
                     android:maxLength="18" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_photo">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/photo"
@@ -175,10 +146,7 @@
                     android:maxLength="2048" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="@string/admin_description">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/description"
@@ -188,10 +156,7 @@
                     android:maxLength="1000" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                style="@style/Widget.Smash.FormField"
                 android:hint="Giảm giá theo buổi"
                 app:helperText="Ví dụ 5:5, 10:10 (từ 5 buổi giảm 5%)">
                 <com.google.android.material.textfield.TextInputEditText
@@ -203,10 +168,9 @@
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCreateFacility"
-                style="@style/Widget.Smash.Button"
+                style="@style/Widget.Smash.FormSubmit"
                 android:layout_marginTop="18dp"
-                android:text="@string/admin_create"
-                app:backgroundTint="@color/court_action" />
+                android:text="@string/admin_create" />
             <TextView android:id="@+id/creationStatus"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"

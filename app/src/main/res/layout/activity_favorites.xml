@@ -17,7 +17,7 @@
             android:id="@+id/btnBack"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_court_pill"
+            android:background="@drawable/bg_night_filter"
             android:contentDescription="@string/court_search_back"
             android:padding="12dp"
             android:src="@drawable/ic_back"
@@ -98,14 +98,12 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/stateAction"
+                    style="@style/NightPrimaryButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:minWidth="144dp"
-                    android:minHeight="52dp"
-                    android:textAllCaps="false"
-                    android:textColor="@color/white"
-                    app:backgroundTint="@color/court_accent" />
+                    android:minHeight="52dp" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
