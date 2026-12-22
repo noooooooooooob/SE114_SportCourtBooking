@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -17,16 +18,10 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.bumptech.glide.Glide
-import com.google.firebase.Timestamp
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldPath
-import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.model.RecurringBooking
-import com.se114.courtbooking.data.model.Review
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
 import com.se114.courtbooking.databinding.ItemRecurringSessionBinding
@@ -40,6 +35,7 @@ import java.util.Locale
 class BookingDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityBookingDetailBinding
+    private val viewModel: BookingDetailViewModel by viewModels()
 
     private var bookingId = ""
     private var facilityId = ""
@@ -47,16 +43,12 @@ class BookingDetailActivity : AppCompatActivity() {
     private var isRecurring = false
     private var isDemoBooking = false
     private var status = "CONFIRMED"
-    private var recurringDocumentRef: DocumentReference? = null
-    private val firestore by lazy { FirebaseFirestore.getInstance() }
     private var childSessions = listOf<Booking>()
     private lateinit var sessionAdapter: RecurringSessionAdapter
     private var selectedRating = 0
     private var savedReview: BookingReview? = null
-    private var savedReviewCreatedAt: Timestamp? = null
     private lateinit var reviewStarViews: List<TextView>
     private val reviewStore = BookingReviewStore
-    private val auth by lazy { FirebaseAuth.getInstance() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,11 +66,81 @@ class BookingDetailActivity : AppCompatActivity() {
             insets
         }
 
+        observeViewModel()
         bindBookingFromIntent()
         setupRecurringSessionsList()
         setupReviewForm()
         binding.btnBack.setOnClickListener { finish() }
         binding.btnCancelBooking.setOnClickListener { confirmCancellation() }
+    }
+
+    private fun observeViewModel() {
+        viewModel.facilityDoc.observe(this) { document ->
+            if (document != null && document.exists()) bindFacility(document)
+        }
+        viewModel.recurringDoc.observe(this) { document ->
+            if (document != null) bindRecurringDetails(document)
+        }
+        viewModel.recurringMissing.observe(this) { missing ->
+            if (missing) showDefaultDateRange(sourceMissing = true)
+        }
+        viewModel.dateRangeSaved.observe(this) { saved ->
+            if (saved) binding.tvDateRangeHint.setText(R.string.booking_detail_date_range_saved_hint)
+        }
+        viewModel.childBookings.observe(this) { list ->
+            childSessions = list
+            sessionAdapter.submitList(list)
+            binding.tvSessionCountBadge.text = "${list.size} buổi"
+            binding.tvSessionsEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+            if (list.isEmpty()) {
+                binding.tvSessionsEmpty.text = "Chưa có buổi đặt chi tiết cho lịch này."
+            }
+        }
+        viewModel.cancelState.observe(this) { state ->
+            when (state) {
+                CancelBookingUiState.Idle -> binding.btnCancelBooking.isEnabled = true
+                CancelBookingUiState.Cancelling -> binding.btnCancelBooking.isEnabled = false
+                CancelBookingUiState.Success -> {
+                    status = STATUS_CANCELLED
+                    setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
+                    Toast.makeText(this, R.string.booking_detail_cancel_success, Toast.LENGTH_SHORT).show()
+                    viewModel.resetCancelState()
+                    finish()
+                }
+                CancelBookingUiState.Error -> {
+                    binding.btnCancelBooking.isEnabled = true
+                    Toast.makeText(this, R.string.booking_detail_cancel_error, Toast.LENGTH_SHORT).show()
+                    viewModel.resetCancelState()
+                }
+            }
+        }
+        viewModel.loadedReview.observe(this) { review ->
+            if (review == null) return@observe
+            reviewStore.save(bookingId, review)
+            savedReview = review
+            selectedRating = review.rating
+            binding.etReviewComment.setText(review.comment)
+            showSavedReview(review)
+            renderRatingSelection()
+        }
+        viewModel.reviewSubmitState.observe(this) { state ->
+            when (state) {
+                ReviewSubmitUiState.Idle -> binding.btnSubmitReview.isEnabled = true
+                ReviewSubmitUiState.Submitting -> binding.btnSubmitReview.isEnabled = false
+                is ReviewSubmitUiState.Success -> {
+                    binding.btnSubmitReview.isEnabled = true
+                    reviewStore.save(bookingId, state.review)
+                    savedReview = state.review
+                    showSavedReview(state.review)
+                    viewModel.resetReviewSubmitState()
+                }
+                is ReviewSubmitUiState.Error -> {
+                    binding.btnSubmitReview.isEnabled = true
+                    Toast.makeText(this, state.messageRes, Toast.LENGTH_SHORT).show()
+                    viewModel.resetReviewSubmitState()
+                }
+            }
+        }
     }
 
     private fun bindBookingFromIntent() {
@@ -126,8 +188,7 @@ class BookingDetailActivity : AppCompatActivity() {
         ) {
             status = STATUS_COMPLETED
             if (bookingId.isNotBlank()) {
-                firestore.collection(COLLECTION_BOOKINGS).document(bookingId)
-                    .update("status", STATUS_COMPLETED)
+                viewModel.markBookingCompleted(bookingId)
             }
         }
         renderStatus()
@@ -168,48 +229,12 @@ class BookingDetailActivity : AppCompatActivity() {
     }
 
     private fun loadFacilityDetails() {
-        if (facilityId.isBlank()) return
-
-        val facilities = firestore.collection(COLLECTION_FACILITIES)
-        facilities.document(facilityId).get().addOnSuccessListener { document ->
-            if (document.exists()) {
-                bindFacility(document)
-            } else {
-                // Hỗ trợ ERD lưu id riêng thay vì dùng id đó làm document key.
-                facilities.whereEqualTo("id", facilityId).limit(1).get()
-                    .addOnSuccessListener { matches -> matches.documents.firstOrNull()?.let(::bindFacility) }
-            }
-        }
+        viewModel.loadFacilityDetails(facilityId)
     }
 
     private fun loadRecurringDetails() {
         val id = recurringBookingId?.takeIf(String::isNotBlank) ?: return
-
-        // Tìm bằng document key trước, rồi thử trường id để tương thích dữ liệu ERD hiện có.
-        resolveRecurringDocument(id, ::bindRecurringDetails) {
-            showDefaultDateRange(sourceMissing = true)
-        }
-    }
-
-    private fun resolveRecurringDocument(
-        id: String,
-        onFound: (DocumentSnapshot) -> Unit,
-        onMissing: () -> Unit
-    ) {
-        val collection = firestore.collection(COLLECTION_RECURRING_BOOKINGS)
-        collection.document(id).get()
-            .addOnSuccessListener { document ->
-                if (document.exists()) {
-                    onFound(document)
-                } else {
-                    collection.whereEqualTo("id", id).limit(1).get()
-                        .addOnSuccessListener { result ->
-                            result.documents.firstOrNull()?.let(onFound) ?: onMissing()
-                        }
-                        .addOnFailureListener { onMissing() }
-                }
-            }
-            .addOnFailureListener { onMissing() }
+        viewModel.loadRecurringDetails(id)
     }
 
     private fun bindRecurringDetails(document: DocumentSnapshot) {
@@ -218,7 +243,6 @@ class BookingDetailActivity : AppCompatActivity() {
             showDefaultDateRange(sourceMissing = true)
             return
         }
-        recurringDocumentRef = document.reference
         status = recurring.status
         if (recurring.facilityName.isNotBlank()) binding.tvFacilityName.text = recurring.facilityName
         if (recurring.facilityId.isNotBlank() && facilityId.isBlank()) {
@@ -245,12 +269,11 @@ class BookingDetailActivity : AppCompatActivity() {
         val generatedRange = resolveDateRange(recurring.startDate, recurring.endDate, weekdayCodes)
         showDateRange(generatedRange.first, generatedRange.second, generatedRange.third)
         if (generatedRange.third) {
-            // Tự bổ sung chu kỳ một tháng cho bản ghi thiếu ngày; giữ định dạng ISO trong Firestore.
-            document.reference.update(
-                mapOf("startDate" to generatedRange.first.toString(), "endDate" to generatedRange.second.toString())
-            ).addOnSuccessListener {
-                binding.tvDateRangeHint.setText(R.string.booking_detail_date_range_saved_hint)
-            }
+            viewModel.updateRecurringDateRange(
+                document.reference,
+                generatedRange.first.toString(),
+                generatedRange.second.toString()
+            )
         }
         if (!isDemoBooking &&
             (status.equals(STATUS_CONFIRMED, true) || status.equals(STATUS_PENDING, true)) &&
@@ -260,11 +283,7 @@ class BookingDetailActivity : AppCompatActivity() {
             )
         ) {
             status = STATUS_COMPLETED
-            document.reference.update("status", STATUS_COMPLETED)
-            if (bookingId.isNotBlank()) {
-                firestore.collection(COLLECTION_BOOKINGS).document(bookingId)
-                    .update("status", STATUS_COMPLETED)
-            }
+            viewModel.markRecurringCompleted(document.reference, bookingId)
         }
         renderStatus()
         loadChildBookingsForRecurring(recurring.id, recurring.bookingIds)
@@ -282,33 +301,7 @@ class BookingDetailActivity : AppCompatActivity() {
         if (!isRecurring) return
         binding.tvSessionsEmpty.visibility = View.VISIBLE
         binding.tvSessionsEmpty.text = "Đang tải danh sách buổi đặt..."
-
-        val queryTask = if (bookingIds.isNotEmpty() && bookingIds.size <= 30) {
-            firestore.collection(COLLECTION_BOOKINGS)
-                .whereIn(FieldPath.documentId(), bookingIds)
-                .get()
-        } else {
-            firestore.collection(COLLECTION_BOOKINGS)
-                .whereEqualTo("recurringBookingId", recurringId)
-                .get()
-        }
-
-        queryTask.addOnSuccessListener { snapshot ->
-            val list = snapshot.documents.mapNotNull { doc ->
-                doc.toObject(Booking::class.java)?.apply { id = doc.id }
-            }.sortedBy { it.bookingDate }
-
-            childSessions = list
-            sessionAdapter.submitList(list)
-            binding.tvSessionCountBadge.text = "${list.size} buổi"
-            binding.tvSessionsEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-            if (list.isEmpty()) {
-                binding.tvSessionsEmpty.text = "Chưa có buổi đặt con nào được liên kết."
-            }
-        }.addOnFailureListener {
-            binding.tvSessionsEmpty.visibility = View.VISIBLE
-            binding.tvSessionsEmpty.text = "Không tải được danh sách buổi đặt."
-        }
+        viewModel.loadChildBookings(recurringId, bookingIds)
     }
 
     private fun bindFacility(document: DocumentSnapshot) {
@@ -445,57 +438,7 @@ class BookingDetailActivity : AppCompatActivity() {
             return
         }
 
-        binding.btnCancelBooking.isEnabled = false
-        if (isRecurring) {
-            val targetRecurringId = recurringBookingId?.takeIf(String::isNotBlank) ?: bookingId
-            val recurringRef = recurringDocumentRef
-                ?: firestore.collection(COLLECTION_RECURRING_BOOKINGS).document(targetRecurringId)
-
-            firestore.collection(COLLECTION_BOOKINGS)
-                .whereEqualTo("recurringBookingId", targetRecurringId)
-                .get()
-                .addOnSuccessListener { snapshot ->
-                    val batch = firestore.batch()
-                    batch.update(recurringRef, "status", STATUS_CANCELLED)
-                    snapshot.documents.forEach { doc ->
-                        batch.update(doc.reference, "status", STATUS_CANCELLED)
-                    }
-                    batch.commit()
-                        .addOnSuccessListener {
-                            status = STATUS_CANCELLED
-                            setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
-                            Toast.makeText(this, R.string.booking_detail_cancel_success, Toast.LENGTH_SHORT).show()
-                            finish()
-                        }
-                        .addOnFailureListener {
-                            binding.btnCancelBooking.isEnabled = true
-                            Toast.makeText(this, R.string.booking_detail_cancel_error, Toast.LENGTH_SHORT).show()
-                        }
-                }
-                .addOnFailureListener {
-                    binding.btnCancelBooking.isEnabled = true
-                    Toast.makeText(this, R.string.booking_detail_cancel_error, Toast.LENGTH_SHORT).show()
-                }
-            return
-        }
-
-        val batch = firestore.batch()
-        batch.update(
-            firestore.collection(COLLECTION_BOOKINGS).document(bookingId),
-            "status",
-            STATUS_CANCELLED
-        )
-        batch.commit()
-            .addOnSuccessListener {
-                status = STATUS_CANCELLED
-                setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
-                Toast.makeText(this, R.string.booking_detail_cancel_success, Toast.LENGTH_SHORT).show()
-                finish()
-            }
-            .addOnFailureListener {
-                binding.btnCancelBooking.isEnabled = true
-                Toast.makeText(this, R.string.booking_detail_cancel_error, Toast.LENGTH_SHORT).show()
-            }
+        viewModel.cancelBooking(isRecurring, bookingId, recurringBookingId)
     }
 
     private fun setupReviewForm() {
@@ -523,7 +466,7 @@ class BookingDetailActivity : AppCompatActivity() {
         renderRatingSelection()
 
         if (!isDemoBooking && bookingId.isNotBlank()) {
-            loadReviewFromFirestore()
+            viewModel.loadReview(bookingId)
         }
 
         binding.btnEditReview.setOnClickListener {
@@ -554,104 +497,15 @@ class BookingDetailActivity : AppCompatActivity() {
                 savedReview = review
                 showSavedReview(review)
             } else {
-                saveReviewToFirestore(selectedRating, comment)
-            }
-        }
-    }
-
-    private fun loadReviewFromFirestore() {
-        firestore.collection(COLLECTION_REVIEWS).document(bookingId).get()
-            .addOnSuccessListener { doc ->
-                if (!doc.exists() || isDestroyed || isFinishing) return@addOnSuccessListener
-                val rating = (doc.getDouble("rating") ?: 5.0).toInt().coerceIn(1, 5)
-                val comment = doc.getString("comment").orEmpty()
-                if (comment.isBlank()) return@addOnSuccessListener
-                savedReviewCreatedAt = doc.getTimestamp("createdAt")
-                val review = BookingReview(rating, comment)
-                reviewStore.save(bookingId, review)
-                savedReview = review
-                selectedRating = rating
-                binding.etReviewComment.setText(comment)
-                showSavedReview(review)
-                renderRatingSelection()
-            }
-    }
-
-    private fun saveReviewToFirestore(rating: Int, comment: String) {
-        val user = auth.currentUser
-        if (user == null) {
-            Toast.makeText(this, R.string.voyager_login_required, Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (facilityId.isBlank()) {
-            Toast.makeText(this, R.string.booking_review_error, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        binding.btnSubmitReview.isEnabled = false
-        firestore.collection(COLLECTION_USERS).document(user.uid).get()
-            .continueWithTask { userTask ->
-                val customerName = userTask.takeIf { it.isSuccessful }?.result?.getString("fullName")
-                    ?.takeIf { it.isNotBlank() }
-                    ?: user.displayName?.takeIf { it.isNotBlank() }
-                    ?: getString(R.string.profile_default_name)
-
-                val createdAt = savedReviewCreatedAt ?: Timestamp.now()
-                val reviewDoc = Review(
-                    id = bookingId,
+                viewModel.saveReview(
                     bookingId = bookingId,
-                    customerId = user.uid,
-                    customerName = customerName,
                     facilityId = facilityId,
-                    rating = rating.toDouble(),
+                    rating = selectedRating,
                     comment = comment,
-                    createdAt = createdAt
+                    defaultName = getString(R.string.profile_default_name)
                 )
-                savedReviewCreatedAt = createdAt
-                firestore.collection(COLLECTION_REVIEWS).document(bookingId).set(reviewDoc)
             }
-            .addOnSuccessListener {
-                if (isDestroyed || isFinishing) return@addOnSuccessListener
-                binding.btnSubmitReview.isEnabled = true
-                val review = BookingReview(rating, comment)
-                reviewStore.save(bookingId, review)
-                savedReview = review
-                showSavedReview(review)
-                updateFacilityRating()
-            }
-            .addOnFailureListener {
-                if (isDestroyed || isFinishing) return@addOnFailureListener
-                binding.btnSubmitReview.isEnabled = true
-                Toast.makeText(this, R.string.booking_review_error, Toast.LENGTH_SHORT).show()
-            }
-    }
-
-    private fun updateFacilityRating() {
-        if (facilityId.isBlank()) return
-        firestore.collection(COLLECTION_REVIEWS)
-            .whereEqualTo("facilityId", facilityId)
-            .get()
-            .addOnSuccessListener { snapshot ->
-                val ratings = snapshot.documents.mapNotNull { it.getDouble("rating") }
-                if (ratings.isEmpty()) return@addOnSuccessListener
-                val avg = kotlin.math.round((ratings.average()) * 10.0) / 10.0
-                val values = mapOf("ratingAvg" to avg, "ratingCount" to ratings.size)
-                val facilities = firestore.collection(COLLECTION_FACILITIES)
-                facilities.document(facilityId).get().addOnSuccessListener { document ->
-                    if (document.exists()) {
-                        document.reference.update(values)
-                            .addOnFailureListener { Log.w("BookingDetail", "Unable to update facility rating", it) }
-                    } else {
-                        facilities.whereEqualTo("id", facilityId).limit(1).get()
-                            .addOnSuccessListener { matches ->
-                                matches.documents.firstOrNull()?.reference?.update(values)
-                                    ?.addOnFailureListener { Log.w("BookingDetail", "Unable to update facility rating", it) }
-                            }
-                            .addOnFailureListener { Log.w("BookingDetail", "Unable to resolve facility", it) }
-                    }
-                }.addOnFailureListener { Log.w("BookingDetail", "Unable to resolve facility", it) }
-            }
-            .addOnFailureListener { Log.w("BookingDetail", "Unable to load reviews for rating", it) }
+        }
     }
 
     private fun renderRatingSelection() {

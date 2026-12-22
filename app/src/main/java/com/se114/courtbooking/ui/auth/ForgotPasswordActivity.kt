@@ -4,24 +4,19 @@ import android.os.Bundle
 import android.util.Patterns
 import android.view.View
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.se114.courtbooking.databinding.ActivityForgotPasswordBinding
-import com.se114.courtbooking.utils.applyFormInsets
-import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class ForgotPasswordActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityForgotPasswordBinding
-    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
+    private val viewModel: AuthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableNightEdgeToEdge()
         binding = ActivityForgotPasswordBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.applyFormInsets()
 
         val prefilledEmail = intent.getStringExtra(EXTRA_EMAIL).orEmpty()
         if (prefilledEmail.isNotBlank()) {
@@ -31,6 +26,35 @@ class ForgotPasswordActivity : AppCompatActivity() {
         binding.btnBack.setOnClickListener { finish() }
         binding.btnBackToLogin.setOnClickListener { finish() }
         binding.btnSendReset.setOnClickListener { sendResetEmail() }
+
+        observeAuthState()
+    }
+
+    private fun observeAuthState() {
+        viewModel.state.observe(this) { state ->
+            when (state) {
+                is AuthUiState.Idle -> {
+                    binding.btnSendReset.isEnabled = true
+                }
+                is AuthUiState.Loading -> {
+                    binding.btnSendReset.isEnabled = false
+                    binding.btnSendReset.text = state.message.ifBlank { "Đang gửi..." }
+                }
+                is AuthUiState.ResetEmailSent -> {
+                    binding.btnSendReset.isEnabled = true
+                    binding.btnSendReset.text = "Gửi lại email khôi phục"
+                    binding.cardSentInfo.visibility = View.VISIBLE
+                    viewModel.resetState()
+                }
+                is AuthUiState.Error -> {
+                    binding.btnSendReset.isEnabled = true
+                    binding.btnSendReset.text = "Gửi email khôi phục"
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                    viewModel.resetState()
+                }
+                else -> Unit
+            }
+        }
     }
 
     private fun sendResetEmail() {
@@ -41,24 +65,7 @@ class ForgotPasswordActivity : AppCompatActivity() {
             return
         }
 
-        binding.btnSendReset.isEnabled = false
-        binding.btnSendReset.text = "Đang gửi..."
-
-        auth.sendPasswordResetEmail(email)
-            .addOnSuccessListener {
-                binding.btnSendReset.isEnabled = true
-                binding.btnSendReset.text = "Gửi lại email khôi phục"
-                binding.cardSentInfo.visibility = View.VISIBLE
-            }
-            .addOnFailureListener { e ->
-                binding.btnSendReset.isEnabled = true
-                binding.btnSendReset.text = "Gửi email khôi phục"
-                if (e is FirebaseAuthInvalidUserException) {
-                    Toast.makeText(this, "Email này chưa có tài khoản trên hệ thống.", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Không gửi được email: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-            }
+        viewModel.sendPasswordReset(email)
     }
 
     companion object {

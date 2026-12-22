@@ -7,14 +7,8 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
-import androidx.lifecycle.ViewModel
-import com.google.android.gms.tasks.Task
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Source
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Facility
-import com.se114.courtbooking.data.model.enums.Role
 import com.se114.courtbooking.data.repository.FacilityRepository
 import com.se114.courtbooking.databinding.ActivityAdminBinding
 import com.se114.courtbooking.utils.applyFormInsets
@@ -23,8 +17,7 @@ import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class AdminActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAdminBinding
-    private val repository by lazy { FacilityRepository() }
-    private val creationState: FacilityCreationState by viewModels()
+    private val viewModel: AdminViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,42 +27,92 @@ class AdminActivity : AppCompatActivity() {
         binding.root.applyFormInsets()
 
         binding.btnAdminLogout.setOnClickListener { confirmLogout() }
-        binding.btnRetryRole.setOnClickListener { checkRole() }
+        binding.btnRetryRole.setOnClickListener { viewModel.checkRole() }
         binding.btnCreateFacility.setOnClickListener { createFacility() }
+
+        observeViewModel()
     }
 
     override fun onStart() {
         super.onStart()
-        checkRole()
-        creationState.pending?.let(::watchCreation)
+        viewModel.checkRole()
     }
 
-    private fun checkRole() {
-        binding.adminStatus.isVisible = true
-        binding.adminStatus.setText(R.string.admin_check_role)
-        binding.btnRetryRole.isVisible = false
-        binding.facilityForm.isVisible = false
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        if (uid == null) {
-            binding.adminStatus.setText(R.string.voyager_login_required)
-            return
-        }
-        FirebaseFirestore.getInstance().collection("users").document(uid).get(Source.SERVER)
-            .addOnCompleteListener(this) { task ->
-                if (!task.isSuccessful) {
+    private fun observeViewModel() {
+        viewModel.roleState.observe(this) { state ->
+            when (state) {
+                AdminRoleState.Checking -> {
+                    binding.adminStatus.isVisible = true
+                    binding.adminStatus.setText(R.string.admin_check_role)
+                    binding.btnRetryRole.isVisible = false
+                    binding.facilityForm.isVisible = false
+                }
+                AdminRoleState.Authorized -> {
+                    binding.adminStatus.isVisible = false
+                    binding.btnRetryRole.isVisible = false
+                    binding.facilityForm.isVisible = true
+                }
+                AdminRoleState.Forbidden -> {
+                    binding.adminStatus.isVisible = true
+                    binding.adminStatus.setText(R.string.admin_forbidden)
+                    binding.btnRetryRole.isVisible = false
+                    binding.facilityForm.isVisible = false
+                }
+                AdminRoleState.Unauthenticated -> {
+                    binding.adminStatus.isVisible = true
+                    binding.adminStatus.setText(R.string.voyager_login_required)
+                    binding.btnRetryRole.isVisible = false
+                    binding.facilityForm.isVisible = false
+                }
+                AdminRoleState.Error -> {
+                    binding.adminStatus.isVisible = true
                     binding.adminStatus.setText(R.string.admin_role_error)
                     binding.btnRetryRole.isVisible = true
-                } else if (task.result.getString("role") == Role.ADMIN.name) {
-                    binding.adminStatus.isVisible = false
-                    binding.facilityForm.isVisible = true
-                } else {
-                    binding.adminStatus.setText(R.string.admin_forbidden)
+                    binding.facilityForm.isVisible = false
                 }
             }
+        }
+
+        viewModel.creationState.observe(this) { state ->
+            when (state) {
+                AdminCreationState.Idle -> setFormEnabled(true)
+                AdminCreationState.Saving -> {
+                    setFormEnabled(false)
+                    binding.creationStatus.isVisible = true
+                    binding.creationStatus.setText(R.string.admin_saving)
+                }
+                is AdminCreationState.Created -> {
+                    setFormEnabled(true)
+                    clearForm()
+                    binding.creationStatus.isVisible = true
+                    binding.creationStatus.text = getString(R.string.admin_created, state.facilityName, state.courts)
+                    viewModel.resetCreationState()
+                }
+                AdminCreationState.Error -> {
+                    setFormEnabled(true)
+                    binding.creationStatus.isVisible = true
+                    binding.creationStatus.setText(R.string.admin_create_error)
+                    viewModel.resetCreationState()
+                }
+            }
+        }
+    }
+
+    private fun clearForm() = with(binding) {
+        facilityName.text?.clear()
+        facilityAddress.text?.clear()
+        facilityDistrict.text?.clear()
+        facilityPrice.text?.clear()
+        courtCount.setText(R.string.admin_default_count)
+        latitude.text?.clear()
+        longitude.text?.clear()
+        photo.text?.clear()
+        description.text?.clear()
+        facilityDiscounts.text?.clear()
     }
 
     private fun createFacility() = with(binding) {
-        if (creationState.pending != null) return@with
+        if (viewModel.creationState.value is AdminCreationState.Saving) return@with
         for (field in listOf(facilityName, facilityAddress, facilityDistrict)) {
             if (field.value().isEmpty()) return@with invalid(field, getString(R.string.admin_required))
         }
@@ -115,34 +158,7 @@ class AdminActivity : AppCompatActivity() {
             discounts = discounts
         )
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(root.windowToken, 0)
-        val pending = FacilityCreation(facility.name, courts, repository.createFacility(facility, courts))
-        creationState.pending = pending
-        watchCreation(pending)
-    }
-
-    private fun watchCreation(pending: FacilityCreation) = with(binding) {
-        setFormEnabled(false)
-        creationStatus.isVisible = true
-        creationStatus.setText(R.string.admin_saving)
-        pending.task.addOnCompleteListener(this@AdminActivity) { task ->
-            creationState.pending = null
-            setFormEnabled(true)
-            if (task.isSuccessful) {
-                facilityName.text?.clear()
-                facilityAddress.text?.clear()
-                facilityDistrict.text?.clear()
-                facilityPrice.text?.clear()
-                courtCount.setText(R.string.admin_default_count)
-                latitude.text?.clear()
-                longitude.text?.clear()
-                photo.text?.clear()
-                description.text?.clear()
-                facilityDiscounts.text?.clear()
-                creationStatus.text = getString(R.string.admin_created, pending.name, pending.courts)
-            } else {
-                creationStatus.setText(R.string.admin_create_error)
-            }
-        }
+        viewModel.createFacility(facility, courts)
     }
 
     private fun setFormEnabled(enabled: Boolean) = with(binding) {
@@ -182,10 +198,4 @@ class AdminActivity : AppCompatActivity() {
     private companion object {
         val timePattern = Regex("(?:[01][0-9]|2[0-3]):[0-5][0-9]")
     }
-}
-
-internal data class FacilityCreation(val name: String, val courts: Int, val task: Task<Void>)
-
-internal class FacilityCreationState : ViewModel() {
-    var pending: FacilityCreation? = null
 }

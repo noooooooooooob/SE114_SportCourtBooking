@@ -3,6 +3,7 @@ package com.se114.courtbooking.ui.notifications
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -13,10 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
-import com.se114.courtbooking.data.repository.BookingInbox
 import com.se114.courtbooking.data.repository.BookingNotice
 import com.se114.courtbooking.databinding.ActivityNotificationsBinding
 import com.se114.courtbooking.databinding.ItemBookingNoticeBinding
@@ -25,10 +23,8 @@ import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class NotificationsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityNotificationsBinding
+    private val viewModel: NotificationsViewModel by viewModels()
     private val adapter = NoticeAdapter(::openNotice)
-    private var notices = emptyList<BookingNotice>()
-    private var inbox: BookingInbox? = null
-    private var listener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,42 +40,28 @@ class NotificationsActivity : AppCompatActivity() {
         binding.btnBack.setOnClickListener { finish() }
         binding.inboxList.layoutManager = LinearLayoutManager(this)
         binding.inboxList.adapter = adapter
+
+        viewModel.notices.observe(this) { updated ->
+            adapter.submitList(updated)
+        }
+        viewModel.emptyOrErrorRes.observe(this) { messageRes ->
+            binding.inboxState.isVisible = messageRes != null
+            if (messageRes != null) binding.inboxState.setText(messageRes)
+        }
     }
 
     override fun onStart() {
         super.onStart()
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        if (uid == null) {
-            binding.inboxState.setText(R.string.voyager_login_required)
-            return
-        }
-        inbox = BookingInbox(this, uid)
-        listener = inbox?.listen(
-            onError = {
-                binding.inboxState.setText(R.string.inbox_error)
-                binding.inboxState.isVisible = true
-            },
-            onNotices = { updated ->
-                notices = updated
-                adapter.submitList(updated)
-                binding.inboxState.setText(R.string.inbox_empty)
-                binding.inboxState.isVisible = updated.isEmpty()
-            }
-        )
+        viewModel.startListening()
     }
 
     override fun onStop() {
-        listener?.remove()
-        listener = null
+        viewModel.stopListening()
         super.onStop()
     }
 
     private fun openNotice(notice: BookingNotice) {
-        inbox?.markRead(notice)
-        notices = notices.map { if (it.id == notice.id && it.booking.status == notice.booking.status) {
-            it.copy(unread = false)
-        } else it }
-        adapter.submitList(notices)
+        viewModel.markRead(notice)
 
         val booking = notice.booking
         val details = buildList {
@@ -87,7 +69,7 @@ class NotificationsActivity : AppCompatActivity() {
             if (booking.courtName.isNotBlank()) add(booking.courtName)
             if (booking.bookingDate.isNotBlank()) {
                 add(if (booking.startTime.isBlank() || booking.endTime.isBlank()) booking.bookingDate
-                    else getString(R.string.inbox_slot, booking.bookingDate, booking.startTime, booking.endTime))
+                else getString(R.string.inbox_slot, booking.bookingDate, booking.startTime, booking.endTime))
             }
             if (booking.bookingCode.isNotBlank()) add(getString(R.string.inbox_booking_code, booking.bookingCode))
         }

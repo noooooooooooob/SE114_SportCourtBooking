@@ -2,30 +2,25 @@ package com.se114.courtbooking.ui.home
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.viewpager2.widget.ViewPager2
-import android.widget.Toast
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.ListenerRegistration
-import com.se114.courtbooking.MainActivity
+import com.se114.courtbooking.ui.main.MainActivity
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.FragmentHomeBinding
-import com.se114.courtbooking.data.repository.BookingInbox
-import com.se114.courtbooking.data.repository.FacilityRepository
 import com.se114.courtbooking.ui.notifications.NotificationsActivity
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -37,11 +32,8 @@ class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
-    private var inboxListener: ListenerRegistration? = null
+    private val viewModel by lazy { ViewModelProvider(this)[HomeViewModel::class.java] }
     private var featuredAdapter: HomeFeaturedCourtAdapter? = null
-
-    private var selectedDate: LocalDate = LocalDate.now(VIETNAM_ZONE)
-    private var selectedDistrict: String = "Quận 1"
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -53,8 +45,9 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupFeaturedCourts()
-        updateSearchSelections()
+        observeViewModel()
         setupClickListeners()
+        viewModel.loadFeaturedCourts()
     }
 
     private fun setupFeaturedCourts() {
@@ -63,33 +56,31 @@ class HomeFragment : Fragment() {
         val adapter = HomeFeaturedCourtAdapter()
         featuredAdapter = adapter
         binding.featuredCourts.adapter = adapter
+    }
 
-        FacilityRepository().getActiveFacilities()
-            .addOnSuccessListener { facilities ->
-                if (!isAdded || _binding == null || featuredAdapter !== adapter) return@addOnSuccessListener
-                adapter.submitList(
-                    facilities.featuredCourts()
-                        .map { facility ->
-                            HomeFeaturedCourt(
-                                name = facility.name,
-                                address = facility.address,
-                                price = facility.minPrice?.let {
-                                    String.format(Locale("vi", "VN"), "%,.0f", it)
-                                } ?: "—",
-                                rating = String.format(
-                                    Locale("vi", "VN"), "%.1f (%d)",
-                                    facility.ratingAvg, facility.ratingCount
-                                ),
-                                imageUrl = facility.images.firstOrNull()
-                            )
-                        }
-                )
+    private fun observeViewModel() {
+        viewModel.featuredCourts.observe(viewLifecycleOwner) { items ->
+            featuredAdapter?.submitList(items)
+        }
+        viewModel.featuredError.observe(viewLifecycleOwner) { error ->
+            if (!error.isNullOrBlank()) {
+                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
+                viewModel.consumeError()
             }
-            .addOnFailureListener { error ->
-                if (!isAdded || _binding == null || featuredAdapter !== adapter) return@addOnFailureListener
-                Log.w("HomeFragment", "Unable to load featured facilities", error)
-                adapter.submitList(emptyList())
-                Toast.makeText(requireContext(), "Không tải được danh sách sân nổi bật.", Toast.LENGTH_SHORT).show()
+        }
+        viewModel.hasUnreadNotifications.observe(viewLifecycleOwner) { unread ->
+            binding.notificationDot.isVisible = unread
+        }
+        viewModel.selectedDate.observe(viewLifecycleOwner) { selectedDate ->
+            val today = LocalDate.now(HomeViewModel.VIETNAM_ZONE)
+            binding.btnChooseDate.text = if (selectedDate == today) {
+                getString(R.string.home_today)
+            } else {
+                selectedDate.format(DATE_LABEL)
+            }
+        }
+        viewModel.selectedDistrict.observe(viewLifecycleOwner) { district ->
+            binding.btnChooseDistrict.text = district
         }
     }
 
@@ -110,59 +101,43 @@ class HomeFragment : Fragment() {
     }
 
     private fun showDatePicker() {
-        val selection = selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val current = viewModel.selectedDate.value ?: LocalDate.now(HomeViewModel.VIETNAM_ZONE)
+        val selection = current.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val picker = MaterialDatePicker.Builder.datePicker()
             .setTitleText(R.string.home_date_picker_title)
             .setSelection(selection)
             .build()
         picker.addOnPositiveButtonClickListener { timestamp ->
-            selectedDate = Instant.ofEpochMilli(timestamp).atZone(ZoneOffset.UTC).toLocalDate()
-            updateSearchSelections()
+            val picked = Instant.ofEpochMilli(timestamp).atZone(ZoneOffset.UTC).toLocalDate()
+            viewModel.selectDate(picked)
         }
         picker.show(childFragmentManager, "home_date_picker")
     }
 
     private fun showDistrictPicker() {
         val districts = arrayOf("Quận 1", "Quận 3", "Quận 5", "Quận 7", "Bình Thạnh", "Thủ Đức")
-        val selectedIndex = districts.indexOf(selectedDistrict).coerceAtLeast(0)
+        val selectedIndex = districts.indexOf(viewModel.selectedDistrict.value).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.home_district_picker_title)
             .setSingleChoiceItems(districts, selectedIndex) { dialog, index ->
-                selectedDistrict = districts[index]
-                updateSearchSelections()
+                viewModel.selectDistrict(districts[index])
                 dialog.dismiss()
             }
             .setNegativeButton(R.string.court_search_cancel, null)
             .show()
     }
 
-    private fun updateSearchSelections() {
-        val today = LocalDate.now(VIETNAM_ZONE)
-        binding.btnChooseDate.text = if (selectedDate == today) {
-            getString(R.string.home_today)
-        } else {
-            selectedDate.format(DATE_LABEL)
-        }
-        binding.btnChooseDistrict.text = selectedDistrict
-    }
-
     private fun openCourtSearch() {
-        // Tự động trượt sang Tab 1 (Tìm sân) trên MainActivity
         (activity as? MainActivity)?.findViewById<ViewPager2>(R.id.mainViewPager)?.setCurrentItem(1, true)
     }
 
     override fun onResume() {
         super.onResume()
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        inboxListener = BookingInbox(requireContext(), uid).listen(
-            onError = { _binding?.notificationDot?.isVisible = false },
-            onNotices = { notices -> _binding?.notificationDot?.isVisible = notices.any { it.unread } }
-        )
+        viewModel.startInboxListener()
     }
 
     override fun onPause() {
-        inboxListener?.remove()
-        inboxListener = null
+        viewModel.stopInboxListener()
         super.onPause()
     }
 
@@ -173,7 +148,6 @@ class HomeFragment : Fragment() {
     }
 
     private companion object {
-        val VIETNAM_ZONE: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
         val DATE_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", Locale.forLanguageTag("vi-VN"))
     }
 }

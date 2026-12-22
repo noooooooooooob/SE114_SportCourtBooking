@@ -11,9 +11,9 @@ import android.widget.AdapterView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.data.model.Court
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivitySingleBookingBinding
@@ -29,8 +29,7 @@ class SingleBookingFragment : Fragment() {
     private var _binding: ActivitySingleBookingBinding? = null
     private val binding get() = _binding!!
 
-    private val repository by lazy { BookingRepository() }
-    private val auth by lazy { FirebaseAuth.getInstance() }
+    private val viewModel by lazy { ViewModelProvider(this)[CourtBookingViewModel::class.java] }
 
     private var facilityId: String = "demo"
     private var facilityName: String = "SmashBadminton Center"
@@ -46,7 +45,6 @@ class SingleBookingFragment : Fragment() {
     // Danh sách sân con từ Firestore
     private var courts = listOf<Court>()
     private var selectedCourt: Court? = null
-    private var availabilityRequestId = 0
 
     // Trạng thái bộ lọc ngày
     private val filterDaysOfWeek = mutableSetOf<Int>()
@@ -135,28 +133,35 @@ class SingleBookingFragment : Fragment() {
         setupHeader()
         setupTimeSlots()
         setupDateStrip()
-        loadCourts()
+        observeViewModel()
+        viewModel.loadCourts(facilityId)
         setupListeners()
         updateSummary()
+    }
+
+    private fun observeViewModel() {
+        viewModel.courts.observe(viewLifecycleOwner) { loaded ->
+            courts = loaded
+            selectedCourt = courts.firstOrNull()
+            loadSlotAvailability()
+        }
+        viewModel.bookedSlotStarts.observe(viewLifecycleOwner) { occupied ->
+            allSlots.forEach { slot ->
+                slot.isBooked = slot.startTime in occupied
+                if (slot.isDisabled && slot.isSelected) {
+                    slot.isSelected = false
+                    selectedSlotIndices.remove(slot.index)
+                }
+            }
+            slotAdapter.notifyDataSetChanged()
+            updateSummary()
+        }
     }
 
     private fun setupHeader() {
         binding.tvCourtName.text = facilityName
         binding.tvCourtAddress.text = facilityAddress
         binding.tvCourtPrice.text = "%,.0fđ/giờ".format(pricePerHour)
-    }
-
-    private fun loadCourts() {
-        courts = BookingRepository.defaultCourts(facilityId)
-        selectedCourt = courts.firstOrNull()
-        loadSlotAvailability()
-
-        repository.getActiveCourts(facilityId).addOnSuccessListener { loaded ->
-            if (!isAdded || _binding == null) return@addOnSuccessListener
-            courts = loaded
-            selectedCourt = courts.firstOrNull()
-            loadSlotAvailability()
-        }
     }
 
     private fun setupDateStrip() {
@@ -418,28 +423,11 @@ class SingleBookingFragment : Fragment() {
     private fun loadSlotAvailability() {
         val courtId = selectedCourt?.id ?: return
         val dateIso = selectedDateIso()
-        val requestId = ++availabilityRequestId
 
         applyPastSlotState(dateIso)
-        repository.getOccupiedSlotsForDate(courtId, dateIso)
-            .addOnSuccessListener { occupied ->
-                if (!isAdded || _binding == null || requestId != availabilityRequestId) return@addOnSuccessListener
-                allSlots.forEach { slot ->
-                    slot.isBooked = slot.startTime in occupied
-                    if (slot.isDisabled && slot.isSelected) {
-                        slot.isSelected = false
-                        selectedSlotIndices.remove(slot.index)
-                    }
-                }
-                slotAdapter.notifyDataSetChanged()
-                updateSummary()
-            }
-            .addOnFailureListener {
-                if (!isAdded || _binding == null || requestId != availabilityRequestId) return@addOnFailureListener
-                allSlots.forEach { it.isBooked = false }
-                slotAdapter.notifyDataSetChanged()
-                updateSummary()
-            }
+        slotAdapter.notifyDataSetChanged()
+        updateSummary()
+        viewModel.loadSlotAvailability(courtId, dateIso)
     }
 
     private fun applyPastSlotState(dateIso: String) {
@@ -572,7 +560,7 @@ class SingleBookingFragment : Fragment() {
                 Toast.makeText(requireContext(), "Vui lòng chọn khung giờ đặt sân!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            if (auth.currentUser == null) {
+            if (!viewModel.isSignedIn()) {
                 Toast.makeText(requireContext(), "Vui lòng đăng nhập để tiếp tục đặt sân!", Toast.LENGTH_SHORT).show()
                 startActivity(Intent(requireContext(), LoginActivity::class.java))
                 return@setOnClickListener

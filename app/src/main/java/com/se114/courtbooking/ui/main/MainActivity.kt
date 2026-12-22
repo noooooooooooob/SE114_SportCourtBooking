@@ -1,4 +1,4 @@
-package com.se114.courtbooking
+package com.se114.courtbooking.ui.main
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity

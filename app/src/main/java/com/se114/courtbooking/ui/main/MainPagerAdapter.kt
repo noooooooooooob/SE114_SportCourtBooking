@@ -1,4 +1,4 @@
-package com.se114.courtbooking
+package com.se114.courtbooking.ui.main
 
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity

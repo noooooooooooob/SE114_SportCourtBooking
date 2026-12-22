@@ -14,24 +14,19 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.viewpager2.widget.ViewPager2
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
 import com.se114.courtbooking.databinding.FragmentProfileBinding
 import com.se114.courtbooking.utils.confirmLogout
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
-    private val auth by lazy { FirebaseAuth.getInstance() }
-    private val firestore by lazy { FirebaseFirestore.getInstance() }
-    private var listener: ListenerRegistration? = null
+    private val viewModel by lazy { ViewModelProvider(this)[ProfileViewModel::class.java] }
     private val avatar by lazy { ViewModelProvider(this)[ProfileAvatarModel::class.java] }
     private var pickingForUid: String? = null
     private val pickAvatar = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val uid = pickingForUid
         pickingForUid = null
-        if (uri == null || uid == null || uid != auth.currentUser?.uid) return@registerForActivityResult
+        if (uri == null || uid == null || uid != viewModel.currentUser()?.uid) return@registerForActivityResult
         if (uri.scheme == ContentResolver.SCHEME_CONTENT) avatar.save(uid, uri)
         else notify(R.string.profile_avatar_error)
     }
@@ -44,7 +39,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentProfileBinding.bind(view)
         binding.profileContent.layoutTransition?.setAnimateParentHierarchy(false)
-        val user = auth.currentUser
+        val user = viewModel.currentUser()
         binding.profileEmail.text = user?.email.orEmpty()
         binding.profileEmail.isVisible = !user?.email.isNullOrBlank()
         binding.btnChangePassword.isEnabled = !user?.email.isNullOrBlank()
@@ -97,16 +92,16 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                 avatar.acknowledge()
             }
         }
-        listener = firestore.collection("users").document(user.uid).addSnapshotListener { snapshot, error ->
-            if (this.view !== view) return@addSnapshotListener
-            if (error != null || snapshot?.exists() != true) {
+        viewModel.profileInfo.observe(viewLifecycleOwner) { info ->
+            if (info.error) {
                 notify(R.string.profile_error)
-                return@addSnapshotListener
+                return@observe
             }
-            binding.profileName.text = snapshot.getString("fullName")?.takeIf { it.isNotBlank() }
+            binding.profileName.text = info.fullName?.takeIf { it.isNotBlank() }
                 ?: getString(R.string.profile_default_name)
-            binding.profileAvatar.showProfileAvatar(user, snapshot.getString("avatarBase64"))
+            binding.profileAvatar.showProfileAvatar(user, info.avatarBase64)
         }
+        viewModel.startListening()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -118,7 +113,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     override fun onResume() {
         super.onResume()
         val root = view ?: return
-        updatePasswordButton(FragmentProfileBinding.bind(root), auth.currentUser)
+        updatePasswordButton(FragmentProfileBinding.bind(root), viewModel.currentUser())
     }
 
     private fun updatePasswordButton(binding: FragmentProfileBinding, user: FirebaseUser?) {
@@ -133,8 +128,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     }
 
     override fun onDestroyView() {
-        listener?.remove()
-        listener = null
+        viewModel.stopListening()
         super.onDestroyView()
     }
 
