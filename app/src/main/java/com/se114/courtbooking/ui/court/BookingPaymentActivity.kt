@@ -21,6 +21,8 @@ import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityBookingPaymentBinding
 import com.se114.courtbooking.databinding.DialogBookingSuccessBinding
+import com.se114.courtbooking.notifications.BookingNotificationHelper
+import com.se114.courtbooking.notifications.BookingReminderScheduler
 import com.se114.courtbooking.ui.auth.LoginActivity
 import com.se114.courtbooking.ui.booking.BookingDetailActivity
 import com.se114.courtbooking.utils.enableNightEdgeToEdge
@@ -169,7 +171,7 @@ class BookingPaymentActivity : AppCompatActivity() {
 
         val paymentStatus = PAYMENT_PAID
 
-        val task = if (isRecurring) {
+        if (isRecurring) {
             repository.createRecurringBooking(
                 customerId = user.uid,
                 facilityId = facilityId,
@@ -187,7 +189,13 @@ class BookingPaymentActivity : AppCompatActivity() {
                 totalAmount = totalAmount,
                 paymentStatus = paymentStatus,
                 bookingCode = generatedCode
-            )
+            ).addOnSuccessListener { result ->
+                isSubmitting = false
+                // Báo ngay đặt thành công và hẹn thông báo nhắc/hoàn thành cho từng buổi con.
+                BookingNotificationHelper.showBookingBooked(this, result.summaryBooking, isRecurring = true)
+                BookingReminderScheduler.scheduleForBookings(this, user.uid, result.childBookings)
+                showSuccessDialog(result.summaryBooking)
+            }.addOnFailureListener(::handleBookingFailure)
         } else {
             repository.createSingleBooking(
                 customerId = user.uid,
@@ -203,22 +211,25 @@ class BookingPaymentActivity : AppCompatActivity() {
                 totalAmount = totalAmount,
                 paymentStatus = paymentStatus,
                 bookingCode = generatedCode
-            )
+            ).addOnSuccessListener { createdBooking ->
+                isSubmitting = false
+                // Báo ngay đặt thành công và hẹn thông báo nhắc trước 2 giờ + hoàn thành.
+                BookingNotificationHelper.showBookingBooked(this, createdBooking, isRecurring = false)
+                BookingReminderScheduler.scheduleForBooking(this, user.uid, createdBooking)
+                showSuccessDialog(createdBooking)
+            }.addOnFailureListener(::handleBookingFailure)
         }
+    }
 
-        task.addOnSuccessListener { createdBooking ->
-            isSubmitting = false
-            showSuccessDialog(createdBooking)
-        }.addOnFailureListener { error ->
-            isSubmitting = false
-            binding.btnConfirmPayment.isEnabled = true
-            binding.btnConfirmPayment.text = "Tôi đã thanh toán"
-            Toast.makeText(
-                this,
-                error.message ?: "Không thể lưu lịch đặt. Vui lòng thử lại!",
-                Toast.LENGTH_LONG
-            ).show()
-        }
+    private fun handleBookingFailure(error: Exception) {
+        isSubmitting = false
+        binding.btnConfirmPayment.isEnabled = true
+        binding.btnConfirmPayment.text = "Tôi đã thanh toán"
+        Toast.makeText(
+            this,
+            error.message ?: "Không thể lưu lịch đặt. Vui lòng thử lại!",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun showSuccessDialog(booking: Booking) {

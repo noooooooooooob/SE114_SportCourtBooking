@@ -30,6 +30,8 @@ import com.se114.courtbooking.data.model.Review
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
 import com.se114.courtbooking.databinding.ItemRecurringSessionBinding
+import com.se114.courtbooking.notifications.BookingNotificationHelper
+import com.se114.courtbooking.notifications.BookingReminderScheduler
 import com.se114.courtbooking.utils.enableNightEdgeToEdge
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -463,6 +465,18 @@ class BookingDetailActivity : AppCompatActivity() {
                     batch.commit()
                         .addOnSuccessListener {
                             status = STATUS_CANCELLED
+                            // Hủy toàn bộ thông báo của các buổi con thuộc gói và báo ngay đã hủy.
+                            val cancelledIds = snapshot.documents.map { it.id }
+                            BookingReminderScheduler.cancelForBookings(this, cancelledIds)
+                            BookingNotificationHelper.showBookingCancelled(
+                                context = this,
+                                bookingId = targetRecurringId,
+                                facilityName = binding.tvFacilityName.text.toString(),
+                                dateText = binding.tvWeekdays.text.toString(),
+                                startTime = binding.tvStartTime.text.toString(),
+                                endTime = binding.tvEndTime.text.toString(),
+                                isRecurring = true
+                            )
                             setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
                             Toast.makeText(this, R.string.booking_detail_cancel_success, Toast.LENGTH_SHORT).show()
                             finish()
@@ -488,6 +502,17 @@ class BookingDetailActivity : AppCompatActivity() {
         batch.commit()
             .addOnSuccessListener {
                 status = STATUS_CANCELLED
+                // Hủy thông báo nhắc/hoàn thành đã hẹn của lịch này và báo ngay đã hủy.
+                BookingReminderScheduler.cancelForBooking(this, bookingId)
+                BookingNotificationHelper.showBookingCancelled(
+                    context = this,
+                    bookingId = bookingId,
+                    facilityName = binding.tvFacilityName.text.toString(),
+                    dateText = intent.getStringExtra(EXTRA_BOOKING_DATE).orEmpty(),
+                    startTime = binding.tvStartTime.text.toString(),
+                    endTime = binding.tvEndTime.text.toString(),
+                    isRecurring = false
+                )
                 setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
                 Toast.makeText(this, R.string.booking_detail_cancel_success, Toast.LENGTH_SHORT).show()
                 finish()
@@ -588,6 +613,8 @@ class BookingDetailActivity : AppCompatActivity() {
             return
         }
 
+        // Ghi nhận đánh giá mới hay chỉnh sửa để chỉ bắn thông báo cảm ơn ở lần đánh giá đầu.
+        val isNewReview = savedReview == null
         binding.btnSubmitReview.isEnabled = false
         firestore.collection(COLLECTION_USERS).document(user.uid).get()
             .continueWithTask { userTask ->
@@ -617,6 +644,14 @@ class BookingDetailActivity : AppCompatActivity() {
                 reviewStore.save(bookingId, review)
                 savedReview = review
                 showSavedReview(review)
+                if (isNewReview) {
+                    BookingNotificationHelper.showReviewThanks(
+                        context = this,
+                        bookingId = bookingId,
+                        facilityName = binding.tvFacilityName.text.toString(),
+                        rating = rating
+                    )
+                }
                 updateFacilityRating()
             }
             .addOnFailureListener {

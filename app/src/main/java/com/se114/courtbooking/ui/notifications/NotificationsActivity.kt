@@ -18,17 +18,30 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.repository.BookingInbox
 import com.se114.courtbooking.data.repository.BookingNotice
+import com.se114.courtbooking.data.repository.BookingRepository
+import com.se114.courtbooking.data.repository.NoticeKind
 import com.se114.courtbooking.databinding.ActivityNotificationsBinding
 import com.se114.courtbooking.databinding.ItemBookingNoticeBinding
-import com.se114.courtbooking.ui.booking.BookingStatusUi
+import com.se114.courtbooking.ui.booking.BookingDetailActivity
 import com.se114.courtbooking.utils.enableNightEdgeToEdge
+import java.text.NumberFormat
+import java.util.Locale
 
+/**
+ * Màn Thông báo hiển thị các cập nhật từ lịch đặt sân của người dùng:
+ * trạng thái đơn (CONFIRMED/COMPLETED/CANCELLED), thanh toán thành công,
+ * gói lịch cố định và lời mời đánh giá cho buổi chơi đã hoàn thành.
+ */
 class NotificationsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityNotificationsBinding
     private val adapter = NoticeAdapter(::openNotice)
     private var notices = emptyList<BookingNotice>()
+    // Giữ lại các dòng chưa đọc trong phiên mở hiện tại để người dùng vẫn thấy chấm đỏ,
+    // trong khi SharedPreferences đã được đánh dấu đã đọc để chuông ở trang chủ tắt chấm đỏ khi quay ra.
+    private val highlightedUnread = mutableMapOf<String, String>()
     private var inbox: BookingInbox? = null
     private var listener: ListenerRegistration? = null
+    private val viLocale = Locale.forLanguageTag("vi-VN")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,10 +73,17 @@ class NotificationsActivity : AppCompatActivity() {
                 binding.inboxState.isVisible = true
             },
             onNotices = { updated ->
-                notices = updated
-                adapter.submitList(updated)
+                updated.filter { it.unread }.forEach { notice ->
+                    highlightedUnread[notice.id] = notice.readToken
+                }
+                inbox?.markAllRead(updated)
+                val displayList = updated.map { notice ->
+                    notice.copy(unread = highlightedUnread[notice.id] == notice.readToken)
+                }
+                notices = displayList
+                adapter.submitList(displayList)
                 binding.inboxState.setText(R.string.inbox_empty)
-                binding.inboxState.isVisible = updated.isEmpty()
+                binding.inboxState.isVisible = displayList.isEmpty()
             }
         )
     }
@@ -76,25 +96,54 @@ class NotificationsActivity : AppCompatActivity() {
 
     private fun openNotice(notice: BookingNotice) {
         inbox?.markRead(notice)
-        notices = notices.map { if (it.id == notice.id && it.booking.status == notice.booking.status) {
-            it.copy(unread = false)
-        } else it }
+        highlightedUnread.remove(notice.id)
+        notices = notices.map {
+            if (it.id == notice.id && it.readToken == notice.readToken) it.copy(unread = false) else it
+        }
         adapter.submitList(notices)
 
         val booking = notice.booking
         val details = buildList {
             if (booking.facilityName.isNotBlank()) add(booking.facilityName)
             if (booking.courtName.isNotBlank()) add(booking.courtName)
+            if (notice.recurringRange.isNotBlank()) add(notice.recurringRange)
             if (booking.bookingDate.isNotBlank()) {
-                add(if (booking.startTime.isBlank() || booking.endTime.isBlank()) booking.bookingDate
-                    else getString(R.string.inbox_slot, booking.bookingDate, booking.startTime, booking.endTime))
+                val dateLabel = if (notice.isRecurringPackage) booking.bookingDate
+                else BookingRepository.formatIsoToDisplay(booking.bookingDate)
+                add(
+                    if (booking.startTime.isBlank() || booking.endTime.isBlank()) dateLabel
+                    else getString(R.string.inbox_slot, dateLabel, booking.startTime, booking.endTime)
+                )
             }
-            if (booking.bookingCode.isNotBlank()) add(getString(R.string.inbox_booking_code, booking.bookingCode))
+            if (notice.kind == NoticeKind.PAYMENT_PAID) {
+                val formatted = NumberFormat.getIntegerInstance(viLocale).format(booking.totalAmount.toLong())
+                add("${formatted}đ")
+            }
+            if (booking.bookingCode.isNotBlank()) {
+                add(getString(R.string.inbox_booking_code, booking.bookingCode))
+            }
         }
+
+        val actionLabelRes = if (notice.kind == NoticeKind.REVIEW_PROMPT) {
+            R.string.inbox_review_action
+        } else {
+            R.string.inbox_view_detail
+        }
+
         MaterialAlertDialogBuilder(this)
             .setTitle(notice.title)
             .setMessage(details.joinToString("\n"))
-            .setPositiveButton(R.string.voyager_close, null)
+            .setNegativeButton(R.string.voyager_close, null)
+            .setPositiveButton(actionLabelRes) { _, _ ->
+                startActivity(
+                    BookingDetailActivity.createIntent(
+                        context = this,
+                        booking = booking,
+                        isDemoBooking = false,
+                        isRecurringPackage = notice.isRecurringPackage
+                    )
+                )
+            }
             .show()
     }
 
@@ -112,15 +161,37 @@ class NotificationsActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val notice = getItem(position)
             with(holder.binding) {
-                val status = BookingStatusUi.styleFor(notice.booking.status)
-                noticeIcon.imageTintList = root.context.getColorStateList(status.textColorRes)
+                val (iconRes, tintColorRes) = iconAndColorFor(notice.kind)
+                noticeIcon.setImageResource(iconRes)
+                noticeIcon.imageTintList = root.context.getColorStateList(tintColorRes)
                 noticeTitle.setText(notice.title)
-                noticeBody.text = notice.booking.facilityName.ifBlank {
+                noticeBody.text = notice.body.ifBlank {
                     root.context.getString(R.string.inbox_facility)
                 }
                 noticeUnread.isVisible = notice.unread
                 root.setOnClickListener { open(notice) }
             }
+        }
+
+        private fun iconAndColorFor(kind: NoticeKind): Pair<Int, Int> = when (kind) {
+            NoticeKind.BOOKING_CONFIRMED ->
+                R.drawable.ic_status_checked to R.color.booking_status_confirmed_text
+            NoticeKind.BOOKING_COMPLETED ->
+                R.drawable.ic_status_checked to R.color.booking_status_completed_text
+            NoticeKind.BOOKING_CANCELLED ->
+                R.drawable.ic_status_cancelled to R.color.booking_status_cancelled_text
+            NoticeKind.PAYMENT_PAID ->
+                R.drawable.ic_cash to R.color.night_accent
+            NoticeKind.RECURRING_CONFIRMED ->
+                R.drawable.ic_repeat to R.color.booking_status_confirmed_text
+            NoticeKind.RECURRING_COMPLETED ->
+                R.drawable.ic_repeat to R.color.booking_status_completed_text
+            NoticeKind.RECURRING_CANCELLED ->
+                R.drawable.ic_repeat to R.color.booking_status_cancelled_text
+            NoticeKind.REVIEW_PROMPT ->
+                R.drawable.ic_star to R.color.night_warning
+            NoticeKind.REVIEW_THANKS ->
+                R.drawable.ic_star to R.color.booking_status_confirmed_text
         }
     }
 }

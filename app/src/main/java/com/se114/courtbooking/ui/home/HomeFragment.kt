@@ -154,7 +154,8 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        inboxListener = BookingInbox(requireContext(), uid).listen(
+        // Đồng bộ lịch nhắc trên máy khi người dùng quay lại trang chủ.
+        inboxListener = BookingInbox(requireContext(), uid, syncReminders = true).listen(
             onError = { _binding?.notificationDot?.isVisible = false },
             onNotices = { notices -> _binding?.notificationDot?.isVisible = notices.any { it.unread } }
         )
