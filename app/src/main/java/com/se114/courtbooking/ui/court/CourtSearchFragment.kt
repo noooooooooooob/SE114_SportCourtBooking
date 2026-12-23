@@ -2,8 +2,6 @@ package com.se114.courtbooking.ui.court
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.DatePickerDialog
-import android.content.DialogInterface
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Bundle
@@ -36,9 +34,7 @@ import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.ActivityCourtSearchBinding
 import com.se114.courtbooking.databinding.DialogCourtFiltersBinding
 import com.se114.courtbooking.databinding.HeaderCourtSearchBinding
-import java.text.Collator
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class CourtSearchFragment : Fragment() {
@@ -103,6 +99,11 @@ class CourtSearchFragment : Fragment() {
         savedInstanceState?.let(::restoreSearch)
         updateControls()
 
+        // Nhận tiêu chí từ Trang chủ kể cả khi tab tìm sân chưa tải xong dữ liệu.
+        parentFragmentManager.setFragmentResultListener(CourtSearchCriteria.RESULT_KEY, viewLifecycleOwner) { _, bundle ->
+            applyCriteria(CourtSearchCriteria.fromBundle(bundle))
+        }
+
         // Gắn sự kiện các nút lọc & tìm kiếm
         header.btnDate.setOnClickListener { showDateChoices() }
         header.btnDistrict.setOnClickListener { chooseDistrict() }
@@ -166,6 +167,18 @@ class CourtSearchFragment : Fragment() {
         appliedDistrict = district
         appliedDate = date
         checkDate()
+    }
+
+    private fun applyCriteria(criteria: CourtSearchCriteria) {
+        header.etCourtName.setText(criteria.keyword)
+        keyword = criteria.keyword.trim()
+        date = criteria.date
+        district = criteria.district
+        appliedDate = date
+        appliedDistrict = district
+        updateControls()
+        // Khi dữ liệu đang tải, loadFacilities sẽ áp dụng ngày sau khi tải xong.
+        if (facilities != null) checkDate() else searchRequest++
     }
 
     private fun checkDate() {
@@ -240,35 +253,17 @@ class CourtSearchFragment : Fragment() {
     }
 
     private fun showDateChoices() {
-        val earliest = LocalDate.now(vietnamZone)
-        val initial = date?.coerceAtLeast(earliest) ?: earliest
-        val picker = DatePickerDialog(requireContext(), { _, year, month, day ->
-            date = LocalDate.of(year, month + 1, day)
-            updateControls()
-        }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
-        picker.datePicker.minDate = earliest.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        picker.setButton(DialogInterface.BUTTON_POSITIVE, getString(R.string.court_search_apply), picker)
-        picker.setButton(DialogInterface.BUTTON_NEGATIVE, getString(R.string.court_search_cancel), picker)
-        picker.setButton(DialogInterface.BUTTON_NEUTRAL, getString(R.string.court_search_any_date)) { _, _ ->
-            date = null
+        showCourtDatePicker(requireContext(), date) {
+            date = it
             updateControls()
         }
-        picker.show()
     }
 
     private fun chooseDistrict() {
-        val districts = facilities.orEmpty().map { it.district }.filter { it.isNotBlank() }.distinct()
-            .sortedWith(Collator.getInstance(vietnameseLocale))
-        val labels = listOf(getString(R.string.court_search_all_districts)) + districts
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.court_search_district)
-            .setSingleChoiceItems(labels.toTypedArray(), districts.indexOf(district) + 1) { dialog, index ->
-                district = districts.getOrNull(index - 1)
-                updateControls()
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.court_search_cancel, null)
-            .show()
+        showCourtDistrictPicker(requireContext(), facilities.orEmpty(), district) {
+            district = it
+            updateControls()
+        }
     }
 
     private fun showFilters() {
@@ -413,7 +408,6 @@ class CourtSearchFragment : Fragment() {
 
     private companion object {
         const val TAG = "CourtSearch"
-        val vietnamZone: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
         val dateLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", vietnameseLocale)
         val fullDateLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", vietnameseLocale)
         val sortLabels = intArrayOf(
