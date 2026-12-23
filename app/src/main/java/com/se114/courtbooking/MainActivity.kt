@@ -41,7 +41,8 @@ class MainActivity : AppCompatActivity() {
         val tabs = listOf(binding.navHome, binding.navSearch, binding.navBookings, binding.navProfile)
         binding.mainViewPager.adapter = MainPagerAdapter(this)
         tabs.forEachIndexed { index, tab ->
-            tab.setOnClickListener { binding.mainViewPager.setCurrentItem(index, true) }
+            // Bấm thanh điều hướng sẽ chuyển thẳng đến tab; vuốt vẫn dùng hành vi mặc định.
+            tab.setOnClickListener { binding.mainViewPager.setCurrentItem(index, false) }
             tab.isSelected = index == binding.mainViewPager.currentItem
         }
         binding.mainViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {

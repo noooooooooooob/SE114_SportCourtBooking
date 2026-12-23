@@ -69,12 +69,14 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
 
+                <!-- Giữ hai dòng cho tên sân để mọi thẻ có cùng chiều cao. -->
                 <TextView
                     android:id="@+id/courtName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="2"
+                    android:minLines="2"
                     android:textColor="@color/home_ink"
                     android:textSize="@dimen/home_sp_17"
                     android:textStyle="bold" />

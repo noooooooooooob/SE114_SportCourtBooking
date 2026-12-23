@@ -135,7 +135,7 @@
                     android:textSize="@dimen/home_sp_14" />
             </LinearLayout>
 
-            <androidx.recyclerview.widget.RecyclerView
+            <com.se114.courtbooking.ui.home.FeaturedCourtsRecyclerView
                 android:id="@+id/featuredCourts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
