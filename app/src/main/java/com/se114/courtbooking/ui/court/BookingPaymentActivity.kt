@@ -19,6 +19,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.repository.BookingRepository
+import com.se114.courtbooking.data.repository.BookingChanges
 import com.se114.courtbooking.databinding.ActivityBookingPaymentBinding
 import com.se114.courtbooking.databinding.DialogBookingSuccessBinding
 import com.se114.courtbooking.notifications.BookingNotificationHelper
@@ -191,6 +192,7 @@ class BookingPaymentActivity : AppCompatActivity() {
                 bookingCode = generatedCode
             ).addOnSuccessListener { result ->
                 isSubmitting = false
+                BookingChanges.markChanged(user.uid)
                 // Báo ngay đặt thành công và hẹn thông báo nhắc/hoàn thành cho từng buổi con.
                 BookingNotificationHelper.showBookingBooked(this, result.summaryBooking, isRecurring = true)
                 BookingReminderScheduler.scheduleForBookings(this, user.uid, result.childBookings)
@@ -213,6 +215,7 @@ class BookingPaymentActivity : AppCompatActivity() {
                 bookingCode = generatedCode
             ).addOnSuccessListener { createdBooking ->
                 isSubmitting = false
+                BookingChanges.markChanged(user.uid)
                 // Báo ngay đặt thành công và hẹn thông báo nhắc trước 2 giờ + hoàn thành.
                 BookingNotificationHelper.showBookingBooked(this, createdBooking, isRecurring = false)
                 BookingReminderScheduler.scheduleForBooking(this, user.uid, createdBooking)

@@ -18,6 +18,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.repository.BookingInbox
 import com.se114.courtbooking.data.repository.BookingNotice
+import com.se114.courtbooking.data.repository.BookingNoticeCache
 import com.se114.courtbooking.data.repository.BookingRepository
 import com.se114.courtbooking.data.repository.NoticeKind
 import com.se114.courtbooking.databinding.ActivityNotificationsBinding
@@ -41,6 +42,7 @@ class NotificationsActivity : AppCompatActivity() {
     private val highlightedUnread = mutableMapOf<String, String>()
     private var inbox: BookingInbox? = null
     private var listener: ListenerRegistration? = null
+    private var activeUid: String? = null
     private val viLocale = Locale.forLanguageTag("vi-VN")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,14 +65,30 @@ class NotificationsActivity : AppCompatActivity() {
         super.onStart()
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) {
+            BookingNoticeCache.clear()
+            activeUid = null
+            notices = emptyList()
+            adapter.submitList(notices)
             binding.inboxState.setText(R.string.voyager_login_required)
+            binding.inboxState.isVisible = true
             return
+        }
+        if (activeUid != uid) {
+            activeUid = uid
+            highlightedUnread.clear()
+            val cached = BookingNoticeCache.get(uid)
+            notices = cached.orEmpty()
+            adapter.submitList(notices)
+            binding.inboxState.setText(if (cached == null) R.string.voyager_loading else R.string.inbox_empty)
+            binding.inboxState.isVisible = notices.isEmpty()
         }
         inbox = BookingInbox(this, uid)
         listener = inbox?.listen(
             onError = {
-                binding.inboxState.setText(R.string.inbox_error)
-                binding.inboxState.isVisible = true
+                if (notices.isEmpty()) {
+                    binding.inboxState.setText(R.string.inbox_error)
+                    binding.inboxState.isVisible = true
+                }
             },
             onNotices = { updated ->
                 updated.filter { it.unread }.forEach { notice ->
@@ -81,6 +99,8 @@ class NotificationsActivity : AppCompatActivity() {
                     notice.copy(unread = highlightedUnread[notice.id] == notice.readToken)
                 }
                 notices = displayList
+                // Khi mở lần sau, các thông báo đã được đánh dấu đọc.
+                BookingNoticeCache.put(uid, displayList.map { it.copy(unread = false) })
                 adapter.submitList(displayList)
                 binding.inboxState.setText(R.string.inbox_empty)
                 binding.inboxState.isVisible = displayList.isEmpty()

@@ -52,7 +52,6 @@ class CourtSearchFragment : Fragment() {
     private var availableIds: Set<String>? = null
     private var resultsReady = false
     private var searchRequest = 0
-    private var resumedOnce = false
 
     private var district: String? = null
     private var date: LocalDate? = null
@@ -70,6 +69,13 @@ class CourtSearchFragment : Fragment() {
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) locate()
         else notifyUser(R.string.court_search_location_denied)
+    }
+
+    private val bookingLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK && _header != null) {
+            // Chỉ làm mới sau khi đặt thành công để cập nhật tình trạng sân.
+            loadFacilities()
+        }
     }
 
     override fun onCreateView(
@@ -119,44 +125,46 @@ class CourtSearchFragment : Fragment() {
             loadFacilities()
         }
 
-        loadFacilities()
+        // Giữ dữ liệu khi chỉ giao diện của tab được tạo lại.
+        if (facilities == null) loadFacilities()
+        else if (resultsReady) renderResults()
+        else checkDate(keepResults = true)
     }
 
     private fun loadFacilities() {
         val searchHeader = header
-        header.btnSearch.isEnabled = false
-        header.btnDistrict.isEnabled = false
-        facilities = null
-        adapter.submitList(emptyList())
-        showState(R.string.court_search_loading, loading = true)
+        val refreshing = facilities != null
+        if (!refreshing) {
+            header.btnSearch.isEnabled = false
+            header.btnDistrict.isEnabled = false
+            adapter.submitList(emptyList())
+            showState(R.string.court_search_loading, loading = true)
+        }
         repository.getActiveFacilities()
             .addOnSuccessListener { catalog ->
                 if (_header === searchHeader) {
                     facilities = catalog
                     header.btnSearch.isEnabled = true
                     header.btnDistrict.isEnabled = true
-                    checkDate()
+                    checkDate(keepResults = refreshing)
                 }
             }
             .addOnFailureListener { error ->
                 if (_header === searchHeader) {
                     Log.w(TAG, "Unable to read facilities", error)
-                    facilities = null
-                    header.btnSearch.isEnabled = false
-                    header.btnDistrict.isEnabled = false
-                    showState(
-                        R.string.court_search_error,
-                        R.string.court_search_error_hint,
-                        retry = true
-                    )
+                    if (refreshing) {
+                        notifyUser(R.string.court_search_error)
+                    } else {
+                        header.btnSearch.isEnabled = false
+                        header.btnDistrict.isEnabled = false
+                        showState(
+                            R.string.court_search_error,
+                            R.string.court_search_error_hint,
+                            retry = true
+                        )
+                    }
                 }
             }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (resumedOnce && _header != null) loadFacilities()
-        resumedOnce = true
     }
 
     private fun applySearch() {
@@ -181,9 +189,10 @@ class CourtSearchFragment : Fragment() {
         if (facilities != null) checkDate() else searchRequest++
     }
 
-    private fun checkDate() {
+    private fun checkDate(keepResults: Boolean = false) {
         val request = ++searchRequest
         val selected = appliedDate
+        val previousIds = availableIds
         availableIds = null
         if (selected == null) {
             resultsReady = true
@@ -192,8 +201,10 @@ class CourtSearchFragment : Fragment() {
         }
 
         resultsReady = false
-        adapter.submitList(emptyList())
-        showState(R.string.court_search_checking_date, loading = true)
+        if (!keepResults) {
+            adapter.submitList(emptyList())
+            showState(R.string.court_search_checking_date, loading = true)
+        }
         repository.getAvailableFacilityIds(selected.toString())
             .addOnSuccessListener { ids ->
                 if (request == searchRequest && _header != null) {
@@ -205,6 +216,13 @@ class CourtSearchFragment : Fragment() {
             .addOnFailureListener { error ->
                 if (request == searchRequest && _header != null) {
                     Log.w(TAG, "Unable to check court availability", error)
+                    if (keepResults && previousIds != null) {
+                        availableIds = previousIds
+                        resultsReady = true
+                        notifyUser(R.string.court_search_schedule_error)
+                        renderResults()
+                        return@addOnFailureListener
+                    }
                     // Keep the catalog visible if the availability function is unavailable.
                     // The selected date cannot be verified, so show a brief notice and omit
                     // the availability filter instead of presenting an empty search screen.
@@ -356,7 +374,7 @@ class CourtSearchFragment : Fragment() {
     }
 
     private fun showFacility(facility: Facility) {
-        startActivity(FacilityBookingActivity.createIntent(requireContext(), facility))
+        bookingLauncher.launch(FacilityBookingActivity.createIntent(requireContext(), facility))
     }
 
     private fun notifyUser(@StringRes message: Int) {
@@ -392,7 +410,6 @@ class CourtSearchFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        resumedOnce = false
         locationRequest?.cancel()
         _header = null
         _binding = null

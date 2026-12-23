@@ -90,6 +90,8 @@ class RecurringBookingFragment : Fragment() {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
+            // Trả kết quả đặt cố định thành công về màn Tìm sân.
+            requireActivity().setResult(Activity.RESULT_OK)
             requireActivity().finish()
         } else {
             loadSlotAvailability()

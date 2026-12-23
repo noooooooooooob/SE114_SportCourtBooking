@@ -28,6 +28,7 @@ import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.model.RecurringBooking
 import com.se114.courtbooking.data.model.Review
 import com.se114.courtbooking.data.repository.BookingRepository
+import com.se114.courtbooking.data.repository.BookingChanges
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
 import com.se114.courtbooking.databinding.ItemRecurringSessionBinding
 import com.se114.courtbooking.notifications.BookingNotificationHelper
@@ -465,6 +466,7 @@ class BookingDetailActivity : AppCompatActivity() {
                     batch.commit()
                         .addOnSuccessListener {
                             status = STATUS_CANCELLED
+                            FirebaseAuth.getInstance().currentUser?.uid?.let(BookingChanges::markChanged)
                             // Hủy toàn bộ thông báo của các buổi con thuộc gói và báo ngay đã hủy.
                             val cancelledIds = snapshot.documents.map { it.id }
                             BookingReminderScheduler.cancelForBookings(this, cancelledIds)
@@ -502,6 +504,7 @@ class BookingDetailActivity : AppCompatActivity() {
         batch.commit()
             .addOnSuccessListener {
                 status = STATUS_CANCELLED
+                FirebaseAuth.getInstance().currentUser?.uid?.let(BookingChanges::markChanged)
                 // Hủy thông báo nhắc/hoàn thành đã hẹn của lịch này và báo ngay đã hủy.
                 BookingReminderScheduler.cancelForBooking(this, bookingId)
                 BookingNotificationHelper.showBookingCancelled(
