@@ -1,21 +1,21 @@
 package com.se114.courtbooking.ui.court
 
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.View
+import android.view.Window
+import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.bumptech.glide.Glide
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.app.Dialog
-import android.view.Window
-import android.view.WindowManager
-import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.repository.BookingRepository
@@ -34,8 +34,7 @@ import java.util.Locale
 class BookingPaymentActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityBookingPaymentBinding
-    private val repository by lazy { BookingRepository() }
-    private val auth by lazy { FirebaseAuth.getInstance() }
+    private val viewModel: BookingPaymentViewModel by viewModels()
     private val viLocale = Locale.forLanguageTag("vi-VN")
 
     private var isRecurring = false
@@ -57,7 +56,27 @@ class BookingPaymentActivity : AppCompatActivity() {
     private var totalAmount = 80000.0
     private var generatedCode = ""
 
-    private var isSubmitting = false
+    private fun submitBooking() {
+        viewModel.submitBooking(
+            isRecurring = isRecurring,
+            facilityId = facilityId,
+            facilityName = facilityName,
+            courtId = courtId,
+            courtName = courtName,
+            bookingDateIso = bookingDateIso,
+            weekdays = weekdays,
+            startDateIso = startDateIso,
+            endDateIso = endDateIso,
+            startTime = startTime,
+            endTime = endTime,
+            durationHours = durationHours,
+            courtPrice = courtPrice,
+            pricePerSession = pricePerSession,
+            totalAmount = totalAmount,
+            paymentStatus = PAYMENT_PAID,
+            bookingCode = generatedCode
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,6 +96,37 @@ class BookingPaymentActivity : AppCompatActivity() {
         bindSummary()
         bindQrCard()
         setupListeners()
+        observePaymentState()
+    }
+
+    private fun observePaymentState() {
+        viewModel.state.observe(this) { state ->
+            when (state) {
+                BookingPaymentUiState.Idle -> {
+                    binding.btnConfirmPayment.isEnabled = true
+                    binding.btnConfirmPayment.text = "Tôi đã thanh toán"
+                }
+                BookingPaymentUiState.Submitting -> {
+                    binding.btnConfirmPayment.isEnabled = false
+                    binding.btnConfirmPayment.text = "Đang xử lý..."
+                }
+                BookingPaymentUiState.RequireLogin -> {
+                    Toast.makeText(this, "Vui lòng đăng nhập để đặt sân!", Toast.LENGTH_SHORT).show()
+                    startActivity(Intent(this, LoginActivity::class.java))
+                    viewModel.resetState()
+                }
+                is BookingPaymentUiState.Success -> {
+                    showSuccessDialog(state.booking)
+                    viewModel.resetState()
+                }
+                is BookingPaymentUiState.Error -> {
+                    binding.btnConfirmPayment.isEnabled = true
+                    binding.btnConfirmPayment.text = "Tôi đã thanh toán"
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                    viewModel.resetState()
+                }
+            }
+        }
     }
 
     private fun readExtras() {
@@ -155,84 +205,6 @@ class BookingPaymentActivity : AppCompatActivity() {
     private fun setupListeners() {
         binding.btnBack.setOnClickListener { finish() }
         binding.btnConfirmPayment.setOnClickListener { submitBooking() }
-    }
-
-    private fun submitBooking() {
-        if (isSubmitting) return
-        val user = auth.currentUser
-        if (user == null) {
-            Toast.makeText(this, "Vui lòng đăng nhập để đặt sân!", Toast.LENGTH_SHORT).show()
-            startActivity(Intent(this, LoginActivity::class.java))
-            return
-        }
-
-        isSubmitting = true
-        binding.btnConfirmPayment.isEnabled = false
-        binding.btnConfirmPayment.text = "Đang xử lý..."
-
-        val paymentStatus = PAYMENT_PAID
-
-        if (isRecurring) {
-            repository.createRecurringBooking(
-                customerId = user.uid,
-                facilityId = facilityId,
-                facilityName = facilityName,
-                courtId = courtId,
-                courtName = courtName,
-                daysOfWeek = weekdays,
-                startDateIso = startDateIso,
-                endDateIso = endDateIso,
-                startTime = startTime,
-                endTime = endTime,
-                durationHours = durationHours,
-                courtPrice = courtPrice,
-                pricePerSession = pricePerSession,
-                totalAmount = totalAmount,
-                paymentStatus = paymentStatus,
-                bookingCode = generatedCode
-            ).addOnSuccessListener { result ->
-                isSubmitting = false
-                BookingChanges.markChanged(user.uid)
-                // Báo ngay đặt thành công và hẹn thông báo nhắc/hoàn thành cho từng buổi con.
-                BookingNotificationHelper.showBookingBooked(this, result.summaryBooking, isRecurring = true)
-                BookingReminderScheduler.scheduleForBookings(this, user.uid, result.childBookings)
-                showSuccessDialog(result.summaryBooking)
-            }.addOnFailureListener(::handleBookingFailure)
-        } else {
-            repository.createSingleBooking(
-                customerId = user.uid,
-                facilityId = facilityId,
-                facilityName = facilityName,
-                courtId = courtId,
-                courtName = courtName,
-                bookingDateIso = bookingDateIso,
-                startTime = startTime,
-                endTime = endTime,
-                durationHours = durationHours,
-                courtPrice = courtPrice,
-                totalAmount = totalAmount,
-                paymentStatus = paymentStatus,
-                bookingCode = generatedCode
-            ).addOnSuccessListener { createdBooking ->
-                isSubmitting = false
-                BookingChanges.markChanged(user.uid)
-                // Báo ngay đặt thành công và hẹn thông báo nhắc trước 2 giờ + hoàn thành.
-                BookingNotificationHelper.showBookingBooked(this, createdBooking, isRecurring = false)
-                BookingReminderScheduler.scheduleForBooking(this, user.uid, createdBooking)
-                showSuccessDialog(createdBooking)
-            }.addOnFailureListener(::handleBookingFailure)
-        }
-    }
-
-    private fun handleBookingFailure(error: Exception) {
-        isSubmitting = false
-        binding.btnConfirmPayment.isEnabled = true
-        binding.btnConfirmPayment.text = "Tôi đã thanh toán"
-        Toast.makeText(
-            this,
-            error.message ?: "Không thể lưu lịch đặt. Vui lòng thử lại!",
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     private fun showSuccessDialog(booking: Booking) {

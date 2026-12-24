@@ -1,4 +1,4 @@
-package com.se114.courtbooking
+package com.se114.courtbooking.ui.main
 
 import android.Manifest
 import android.content.pm.PackageManager

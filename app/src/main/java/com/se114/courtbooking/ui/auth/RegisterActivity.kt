@@ -2,35 +2,50 @@ package com.se114.courtbooking.ui.auth
 
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.se114.courtbooking.data.model.User
-import com.se114.courtbooking.data.model.enums.Role
 import com.se114.courtbooking.databinding.ActivityRegisterBinding
-import com.se114.courtbooking.utils.applyFormInsets
-import com.se114.courtbooking.utils.enableNightEdgeToEdge
 
 class RegisterActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityRegisterBinding
-    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
-    private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
+    private val viewModel: AuthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableNightEdgeToEdge()
         binding = ActivityRegisterBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.applyFormInsets()
 
-        // Nút Back (<) và nút chuyển sang Đăng nhập
         binding.btnBack.setOnClickListener { finish() }
         binding.tvGoToLogin.setOnClickListener { finish() }
+        binding.btnRegister.setOnClickListener { handleRegister() }
 
-        // Bấm nút "Đăng ký"
-        binding.btnRegister.setOnClickListener {
-            handleRegister()
+        observeAuthState()
+    }
+
+    private fun observeAuthState() {
+        viewModel.state.observe(this) { state ->
+            when (state) {
+                is AuthUiState.Idle -> {
+                    binding.btnRegister.isEnabled = true
+                    binding.btnRegister.text = "Đăng ký"
+                }
+                is AuthUiState.Loading -> {
+                    binding.btnRegister.isEnabled = false
+                    binding.btnRegister.text = state.message.ifBlank { "Đang xử lý..." }
+                }
+                is AuthUiState.RegisterSuccess -> {
+                    Toast.makeText(this, "Đăng ký thành công! Hãy đăng nhập.", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                is AuthUiState.Error -> {
+                    binding.btnRegister.isEnabled = true
+                    binding.btnRegister.text = "Đăng ký"
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                    viewModel.resetState()
+                }
+                else -> Unit
+            }
         }
     }
 
@@ -40,7 +55,6 @@ class RegisterActivity : AppCompatActivity() {
         val password = binding.etPassword.text.toString().trim()
         val confirmPassword = binding.etConfirmPassword.text.toString().trim()
 
-        // 1. Kiểm tra tính hợp lệ
         if (fullName.isEmpty()) {
             binding.etFullName.error = "Vui lòng nhập họ và tên"
             binding.etFullName.requestFocus()
@@ -62,37 +76,6 @@ class RegisterActivity : AppCompatActivity() {
             return
         }
 
-        // 2. Gọi Firebase Auth tạo tài khoản
-        binding.btnRegister.isEnabled = false
-        binding.btnRegister.text = "Đang xử lý..."
-
-        auth.createUserWithEmailAndPassword(email, password)
-            .addOnSuccessListener { authResult ->
-                val uid = authResult.user?.uid ?: ""
-
-                // 3. Tạo đối tượng User và lưu vào Cloud Firestore
-                val newUser = User(
-                    id = uid,
-                    fullName = fullName,
-                    email = email,
-                    role = Role.CUSTOMER
-                )
-
-                firestore.collection("users").document(uid).set(newUser)
-                    .addOnSuccessListener {
-                        Toast.makeText(this, "Đăng ký thành công! Hãy đăng nhập.", Toast.LENGTH_SHORT).show()
-                        finish() // Quay về màn Đăng nhập
-                    }
-                    .addOnFailureListener { e ->
-                        binding.btnRegister.isEnabled = true
-                        binding.btnRegister.text = "Đăng ký"
-                        Toast.makeText(this, "Lỗi lưu dữ liệu: ${e.message}", Toast.LENGTH_LONG).show()
-                    }
-            }
-            .addOnFailureListener { e ->
-                binding.btnRegister.isEnabled = true
-                binding.btnRegister.text = "Đăng ký"
-                Toast.makeText(this, "Đăng ký thất bại: ${e.message}", Toast.LENGTH_LONG).show()
-            }
+        viewModel.register(fullName, email, password)
     }
 }

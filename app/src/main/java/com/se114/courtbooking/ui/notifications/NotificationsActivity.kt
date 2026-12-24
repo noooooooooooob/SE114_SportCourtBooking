@@ -3,6 +3,7 @@ package com.se114.courtbooking.ui.notifications
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -13,10 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
-import com.se114.courtbooking.data.repository.BookingInbox
 import com.se114.courtbooking.data.repository.BookingNotice
 import com.se114.courtbooking.data.repository.BookingNoticeCache
 import com.se114.courtbooking.data.repository.BookingRepository
@@ -35,14 +33,8 @@ import java.util.Locale
  */
 class NotificationsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityNotificationsBinding
+    private val viewModel: NotificationsViewModel by viewModels()
     private val adapter = NoticeAdapter(::openNotice)
-    private var notices = emptyList<BookingNotice>()
-    // Giữ lại các dòng chưa đọc trong phiên mở hiện tại để người dùng vẫn thấy chấm đỏ,
-    // trong khi SharedPreferences đã được đánh dấu đã đọc để chuông ở trang chủ tắt chấm đỏ khi quay ra.
-    private val highlightedUnread = mutableMapOf<String, String>()
-    private var inbox: BookingInbox? = null
-    private var listener: ListenerRegistration? = null
-    private var activeUid: String? = null
     private val viLocale = Locale.forLanguageTag("vi-VN")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,68 +51,28 @@ class NotificationsActivity : AppCompatActivity() {
         binding.btnBack.setOnClickListener { finish() }
         binding.inboxList.layoutManager = LinearLayoutManager(this)
         binding.inboxList.adapter = adapter
+
+        viewModel.notices.observe(this) { updated ->
+            adapter.submitList(updated)
+        }
+        viewModel.emptyOrErrorRes.observe(this) { messageRes ->
+            binding.inboxState.isVisible = messageRes != null
+            if (messageRes != null) binding.inboxState.setText(messageRes)
+        }
     }
 
     override fun onStart() {
         super.onStart()
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        if (uid == null) {
-            BookingNoticeCache.clear()
-            activeUid = null
-            notices = emptyList()
-            adapter.submitList(notices)
-            binding.inboxState.setText(R.string.voyager_login_required)
-            binding.inboxState.isVisible = true
-            return
-        }
-        if (activeUid != uid) {
-            activeUid = uid
-            highlightedUnread.clear()
-            val cached = BookingNoticeCache.get(uid)
-            notices = cached.orEmpty()
-            adapter.submitList(notices)
-            binding.inboxState.setText(if (cached == null) R.string.voyager_loading else R.string.inbox_empty)
-            binding.inboxState.isVisible = notices.isEmpty()
-        }
-        inbox = BookingInbox(this, uid)
-        listener = inbox?.listen(
-            onError = {
-                if (notices.isEmpty()) {
-                    binding.inboxState.setText(R.string.inbox_error)
-                    binding.inboxState.isVisible = true
-                }
-            },
-            onNotices = { updated ->
-                updated.filter { it.unread }.forEach { notice ->
-                    highlightedUnread[notice.id] = notice.readToken
-                }
-                inbox?.markAllRead(updated)
-                val displayList = updated.map { notice ->
-                    notice.copy(unread = highlightedUnread[notice.id] == notice.readToken)
-                }
-                notices = displayList
-                // Khi mở lần sau, các thông báo đã được đánh dấu đọc.
-                BookingNoticeCache.put(uid, displayList.map { it.copy(unread = false) })
-                adapter.submitList(displayList)
-                binding.inboxState.setText(R.string.inbox_empty)
-                binding.inboxState.isVisible = displayList.isEmpty()
-            }
-        )
+        viewModel.startListening()
     }
 
     override fun onStop() {
-        listener?.remove()
-        listener = null
+        viewModel.stopListening()
         super.onStop()
     }
 
     private fun openNotice(notice: BookingNotice) {
-        inbox?.markRead(notice)
-        highlightedUnread.remove(notice.id)
-        notices = notices.map {
-            if (it.id == notice.id && it.readToken == notice.readToken) it.copy(unread = false) else it
-        }
-        adapter.submitList(notices)
+        viewModel.markRead(notice)
 
         val booking = notice.booking
         val details = buildList {

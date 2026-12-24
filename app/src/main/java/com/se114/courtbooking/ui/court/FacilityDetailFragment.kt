@@ -20,16 +20,11 @@ import android.transition.TransitionManager
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldPath
-import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
-import com.se114.courtbooking.data.repository.FavoriteFacilities
 import com.se114.courtbooking.databinding.ActivityFacilityDetailBinding
 import com.se114.courtbooking.databinding.ItemFacilityReviewBinding
 import com.google.android.material.chip.Chip
@@ -56,12 +51,7 @@ class FacilityDetailFragment : Fragment() {
 
     private var isDescriptionExpanded = false
     private var isFavorite = false
-    private var isUpdatingFavorite = false
-    private var favoriteListener: ListenerRegistration? = null
-    private val reviewCursors = mutableListOf<DocumentSnapshot>()
-    private var reviewPageIndex = 0
-    private var reviewRequest = 0
-    private var lastReviewPage = Int.MAX_VALUE
+    private val viewModel by lazy { ViewModelProvider(this)[FacilityDetailViewModel::class.java] }
 
     private var courtImages: List<Any> = List(4) { R.drawable.court_photo_placeholder }
 
@@ -102,76 +92,45 @@ class FacilityDetailFragment : Fragment() {
         setupBannerSlider()
         bindData()
         setupListeners()
-        observeFavoriteState()
-        binding.previousReviews.setOnClickListener {
-            if (reviewPageIndex > 0) {
-                reviewPageIndex--
-                loadReviews()
-            }
-        }
-        binding.nextReviews.setOnClickListener {
-            if (reviewCursors.size > reviewPageIndex) {
-                reviewPageIndex++
-                loadReviews()
-            }
-        }
-        loadReviews()
+        observeViewModel()
+        binding.previousReviews.setOnClickListener { viewModel.previousReviews() }
+        binding.nextReviews.setOnClickListener { viewModel.nextReviews() }
+        viewModel.initFacility(facilityId)
     }
 
-    private fun loadReviews() {
-        val id = facilityId?.takeIf { it.isNotBlank() } ?: run {
-            binding.reviewState.text = "Chưa có thông tin đánh giá."
-            binding.previousReviews.visibility = View.GONE
-            binding.nextReviews.visibility = View.GONE
-            return
-        }
-        val request = ++reviewRequest
-        binding.reviewList.removeAllViews()
-        binding.reviewState.text = "Đang tải đánh giá..."
-        binding.reviewState.visibility = View.VISIBLE
-        binding.previousReviews.isEnabled = false
-        binding.nextReviews.isEnabled = false
-        binding.reviewPage.text = "Trang ${reviewPageIndex + 1}"
-        var query = FirebaseFirestore.getInstance().collection("reviews")
-            .whereEqualTo("facilityId", id)
-            .orderBy(FieldPath.documentId())
-            .limit(REVIEW_PAGE_SIZE.toLong())
-        if (reviewPageIndex > 0) query = query.startAfter(reviewCursors[reviewPageIndex - 1])
-        query.get().addOnSuccessListener { snapshot ->
-            if (_binding == null || request != reviewRequest) return@addOnSuccessListener
-            if (snapshot.isEmpty && reviewPageIndex > 0) {
-                reviewPageIndex--
-                lastReviewPage = reviewPageIndex
-                while (reviewCursors.size > reviewPageIndex) reviewCursors.removeAt(reviewCursors.lastIndex)
-                loadReviews()
-                return@addOnSuccessListener
-            }
-            snapshot.documents.forEach { document ->
-                val rating = (document.get("rating") as? Number)?.toInt()?.coerceIn(1, 5) ?: 0
-                val name = document.getString("customerName").orEmpty().ifBlank { "Khách hàng" }
-                val comment = document.getString("comment").orEmpty()
+    private fun observeViewModel() {
+        viewModel.reviewsState.observe(viewLifecycleOwner) { state ->
+            binding.reviewPage.text = state.pageText
+            binding.previousReviews.visibility = if (state.showPagination) View.VISIBLE else View.GONE
+            binding.nextReviews.visibility = if (state.showPagination) View.VISIBLE else View.GONE
+            binding.previousReviews.isEnabled = state.canPrevious
+            binding.nextReviews.isEnabled = state.canNext
+            binding.reviewState.text = state.statusText
+            binding.reviewState.visibility = if (state.statusText.isNotEmpty()) View.VISIBLE else View.GONE
+            binding.reviewState.setOnClickListener(if (state.isError) View.OnClickListener { viewModel.loadReviews() } else null)
+
+            binding.reviewList.removeAllViews()
+            state.reviews.forEach { review ->
                 val item = ItemFacilityReviewBinding.inflate(layoutInflater, binding.reviewList, false)
-                item.reviewer.text = name
-                item.stars.text = "★".repeat(rating) + "☆".repeat(5 - rating)
-                item.stars.contentDescription = getString(R.string.booking_review_rating_summary, rating)
-                item.comment.text = comment
+                item.reviewer.text = review.reviewerName
+                item.stars.text = "★".repeat(review.rating) + "☆".repeat(5 - review.rating)
+                item.stars.contentDescription = getString(R.string.booking_review_rating_summary, review.rating)
+                item.comment.text = review.comment
                 binding.reviewList.addView(item.root)
             }
-            if (reviewCursors.size > reviewPageIndex) {
-                while (reviewCursors.size > reviewPageIndex) reviewCursors.removeAt(reviewCursors.lastIndex)
+        }
+        viewModel.isFavorite.observe(viewLifecycleOwner) { fav ->
+            isFavorite = fav
+            renderFavoriteIcon()
+        }
+        viewModel.isUpdatingFavorite.observe(viewLifecycleOwner) { updating ->
+            binding.btnFavorite.isEnabled = !updating
+        }
+        viewModel.toastMessage.observe(viewLifecycleOwner) { msg ->
+            if (!msg.isNullOrBlank()) {
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                viewModel.consumeToast()
             }
-            if (snapshot.size() == REVIEW_PAGE_SIZE) {
-                reviewCursors.add(snapshot.documents.last())
-            }
-            binding.reviewState.text = if (snapshot.isEmpty) "Chưa có đánh giá." else ""
-            binding.reviewState.visibility = if (snapshot.isEmpty) View.VISIBLE else View.GONE
-            binding.previousReviews.isEnabled = reviewPageIndex > 0
-            binding.nextReviews.isEnabled = snapshot.size() == REVIEW_PAGE_SIZE && reviewPageIndex < lastReviewPage
-        }.addOnFailureListener {
-            if (_binding == null || request != reviewRequest) return@addOnFailureListener
-            binding.reviewState.text = "Không tải được đánh giá. Nhấn để thử lại."
-            binding.reviewState.setOnClickListener { loadReviews() }
-            binding.previousReviews.isEnabled = reviewPageIndex > 0
         }
     }
 
@@ -336,36 +295,7 @@ class FacilityDetailFragment : Fragment() {
         binding.tvCourtAddress.setOnClickListener { openDirections() }
 
         binding.btnFavorite.setOnClickListener {
-            val uid = FirebaseAuth.getInstance().currentUser?.uid
-            val id = facilityId
-            if (uid == null) {
-                Toast.makeText(requireContext(), R.string.favorite_login_required, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            if (id.isNullOrBlank()) {
-                Toast.makeText(requireContext(), R.string.favorite_facility_missing, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            if (isUpdatingFavorite) return@setOnClickListener
-            val shouldSave = !isFavorite
-            isUpdatingFavorite = true
-            binding.btnFavorite.isEnabled = false
-            val task = if (shouldSave) FavoriteFacilities.save(uid, id) else FavoriteFacilities.remove(uid, id)
-            task.addOnCompleteListener { result ->
-                isUpdatingFavorite = false
-                if (_binding == null) return@addOnCompleteListener
-                binding.btnFavorite.isEnabled = true
-                if (result.isSuccessful) {
-                    Toast.makeText(
-                        requireContext(),
-                        if (shouldSave) R.string.profile_favorite_saved else R.string.profile_favorite_removed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    Toast.makeText(requireContext(), R.string.favorite_update_error, Toast.LENGTH_SHORT).show()
-                }
-            }
+            viewModel.toggleFavorite(facilityId, facilityName)
         }
 
         binding.btnViewMore.setOnClickListener {
@@ -413,31 +343,11 @@ class FacilityDetailFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        favoriteListener?.remove()
-        favoriteListener = null
         super.onDestroyView()
         _binding = null
     }
 
-    private fun observeFavoriteState() {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        val id = facilityId?.takeIf { it.isNotBlank() }
-        if (uid == null || id == null) {
-            isFavorite = false
-            renderFavoriteIcon()
-            return
-        }
-        binding.btnFavorite.isEnabled = false
-        favoriteListener = FavoriteFacilities.listen(uid) { ids ->
-            val button = _binding?.btnFavorite ?: return@listen
-            isFavorite = id in ids.orEmpty()
-            button.isEnabled = !isUpdatingFavorite
-            renderFavoriteIcon()
-        }
-    }
-
     companion object {
-        private const val REVIEW_PAGE_SIZE = 5
         private const val ARG_FACILITY_ID = "FACILITY_ID"
         private const val ARG_FACILITY_NAME = "FACILITY_NAME"
         private const val ARG_FACILITY_ADDRESS = "FACILITY_ADDRESS"
