@@ -21,6 +21,9 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
@@ -28,6 +31,8 @@ import com.se114.courtbooking.R
 import com.se114.courtbooking.databinding.ActivityFacilityDetailBinding
 import com.se114.courtbooking.databinding.ItemFacilityReviewBinding
 import com.google.android.material.chip.Chip
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class FacilityDetailFragment : Fragment() {
 
@@ -91,33 +96,52 @@ class FacilityDetailFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         setupBannerSlider()
         bindData()
+        setupReviewCarousel()
         setupListeners()
         observeViewModel()
-        binding.previousReviews.setOnClickListener { viewModel.previousReviews() }
-        binding.nextReviews.setOnClickListener { viewModel.nextReviews() }
-        viewModel.initFacility(facilityId)
+        viewModel.initFacility(facilityId, ratingAvg, ratingCount)
+    }
+
+    private fun setupReviewCarousel() {
+        binding.rvReviews.layoutManager =
+            LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        binding.rvReviews.adapter = ReviewCarouselAdapter()
     }
 
     private fun observeViewModel() {
         viewModel.reviewsState.observe(viewLifecycleOwner) { state ->
-            binding.reviewPage.text = state.pageText
-            binding.previousReviews.visibility = if (state.showPagination) View.VISIBLE else View.GONE
-            binding.nextReviews.visibility = if (state.showPagination) View.VISIBLE else View.GONE
-            binding.previousReviews.isEnabled = state.canPrevious
-            binding.nextReviews.isEnabled = state.canNext
+            val scoreText = if (state.totalCount > 0 || state.averageRating > 0) {
+                String.format(Locale.forLanguageTag("vi-VN"), "%.1f", state.averageRating)
+            } else {
+                "0,0"
+            }
+            binding.tvSummaryScore.text = scoreText
+            val filledStars = state.averageRating.roundToInt().coerceIn(0, 5)
+            binding.tvSummaryStars.text = "★".repeat(filledStars) + "☆".repeat(5 - filledStars)
+
+            val countText = "${state.totalCount} đánh giá"
+            binding.tvSummaryCount.text = countText
+            binding.tvReviewTotalBadge.text = countText
+
+            val bars = listOf(
+                binding.progressStar5,
+                binding.progressStar4,
+                binding.progressStar3,
+                binding.progressStar2,
+                binding.progressStar1
+            )
+            val totalForBars = state.starCounts.sum().coerceAtLeast(1)
+            bars.forEachIndexed { index, bar ->
+                val count = state.starCounts.getOrElse(index) { 0 }
+                bar.progress = if (state.starCounts.sum() > 0) (count * 100 / totalForBars) else 0
+            }
+
+            binding.rvReviews.visibility = if (state.reviews.isNotEmpty()) View.VISIBLE else View.GONE
+            (binding.rvReviews.adapter as? ReviewCarouselAdapter)?.submitList(state.reviews)
+
             binding.reviewState.text = state.statusText
             binding.reviewState.visibility = if (state.statusText.isNotEmpty()) View.VISIBLE else View.GONE
             binding.reviewState.setOnClickListener(if (state.isError) View.OnClickListener { viewModel.loadReviews() } else null)
-
-            binding.reviewList.removeAllViews()
-            state.reviews.forEach { review ->
-                val item = ItemFacilityReviewBinding.inflate(layoutInflater, binding.reviewList, false)
-                item.reviewer.text = review.reviewerName
-                item.stars.text = "★".repeat(review.rating) + "☆".repeat(5 - review.rating)
-                item.stars.contentDescription = getString(R.string.booking_review_rating_summary, review.rating)
-                item.comment.text = review.comment
-                binding.reviewList.addView(item.root)
-            }
         }
         viewModel.isFavorite.observe(viewLifecycleOwner) { fav ->
             isFavorite = fav
@@ -345,6 +369,38 @@ class FacilityDetailFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    private class ReviewCarouselAdapter :
+        ListAdapter<FacilityReviewItem, ReviewCarouselAdapter.Holder>(
+            object : DiffUtil.ItemCallback<FacilityReviewItem>() {
+                override fun areItemsTheSame(oldItem: FacilityReviewItem, newItem: FacilityReviewItem) =
+                    oldItem.reviewerName == newItem.reviewerName &&
+                        oldItem.dateLabel == newItem.dateLabel &&
+                        oldItem.comment == newItem.comment
+
+                override fun areContentsTheSame(oldItem: FacilityReviewItem, newItem: FacilityReviewItem) =
+                    oldItem == newItem
+            }
+        ) {
+        class Holder(val binding: ItemFacilityReviewBinding) : RecyclerView.ViewHolder(binding.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
+            Holder(ItemFacilityReviewBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val item = getItem(position)
+            with(holder.binding) {
+                reviewerAvatar.text = item.initial
+                reviewer.text = item.reviewerName
+                stars.text = "★".repeat(item.rating) + "☆".repeat(5 - item.rating)
+                stars.contentDescription =
+                    root.context.getString(R.string.booking_review_rating_summary, item.rating)
+                reviewDate.text = item.dateLabel
+                reviewDate.visibility = if (item.dateLabel.isNotBlank()) View.VISIBLE else View.GONE
+                comment.text = item.comment
+            }
+        }
     }
 
     companion object {

@@ -301,55 +301,248 @@
                         android:textSize="14sp"
                         tools:text="05:30 – 23:00" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
-                        android:text="Đánh giá của khách hàng"
-                        android:textColor="@color/court_ink"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
+                    <!-- ĐIỂM XẾP HẠNG VÀ BÀI ĐÁNH GIÁ (PHONG CÁCH CH PLAY) -->
                     <LinearLayout
-                        android:id="@+id/reviewList"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical" />
+                        android:layout_marginTop="24dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Điểm xếp hạng và bài đánh giá"
+                            android:textColor="@color/court_ink"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvReviewTotalBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/court_accent"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            tools:text="24 đánh giá" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Điểm xếp hạng được tổng hợp từ khách hàng đã đặt và trải nghiệm sân"
+                        android:textColor="@color/court_muted"
+                        android:textSize="12sp" />
+
+                    <!-- Bảng tổng hợp: Điểm lớn bên trái + 5 thanh phân bố bên phải -->
+                    <LinearLayout
+                        android:id="@+id/ratingSummaryBlock"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <!-- Cột trái: Điểm lớn + Sao + Tổng số -->
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:minWidth="92dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvSummaryScore"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:includeFontPadding="false"
+                                android:textColor="@color/court_ink"
+                                android:textSize="44sp"
+                                android:textStyle="bold"
+                                tools:text="4,8" />
+
+                            <TextView
+                                android:id="@+id/tvSummaryStars"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:letterSpacing="0.05"
+                                android:textColor="@color/court_accent"
+                                android:textSize="13sp"
+                                tools:text="★★★★★" />
+
+                            <TextView
+                                android:id="@+id/tvSummaryCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/court_muted"
+                                android:textSize="12sp"
+                                tools:text="24 đánh giá" />
+                        </LinearLayout>
+
+                        <!-- Cột phải: 5 thanh phân bố 5 -> 1 sao -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="20dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <!-- 5 sao -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="14dp"
+                                    android:layout_height="wrap_content"
+                                    android:text="5"
+                                    android:textColor="@color/court_muted"
+                                    android:textSize="12sp" />
+
+                                <ProgressBar
+                                    android:id="@+id/progressStar5"
+                                    style="?android:attr/progressBarStyleHorizontal"
+                                    android:layout_width="0dp"
+                                    android:layout_height="8dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:max="100"
+                                    android:progressDrawable="@drawable/bg_rating_progress"
+                                    tools:progress="80" />
+                            </LinearLayout>
+
+                            <!-- 4 sao -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="14dp"
+                                    android:layout_height="wrap_content"
+                                    android:text="4"
+                                    android:textColor="@color/court_muted"
+                                    android:textSize="12sp" />
+
+                                <ProgressBar
+                                    android:id="@+id/progressStar4"
+                                    style="?android:attr/progressBarStyleHorizontal"
+                                    android:layout_width="0dp"
+                                    android:layout_height="8dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:max="100"
+                                    android:progressDrawable="@drawable/bg_rating_progress"
+                                    tools:progress="15" />
+                            </LinearLayout>
+
+                            <!-- 3 sao -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="14dp"
+                                    android:layout_height="wrap_content"
+                                    android:text="3"
+                                    android:textColor="@color/court_muted"
+                                    android:textSize="12sp" />
+
+                                <ProgressBar
+                                    android:id="@+id/progressStar3"
+                                    style="?android:attr/progressBarStyleHorizontal"
+                                    android:layout_width="0dp"
+                                    android:layout_height="8dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:max="100"
+                                    android:progressDrawable="@drawable/bg_rating_progress"
+                                    tools:progress="5" />
+                            </LinearLayout>
+
+                            <!-- 2 sao -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="14dp"
+                                    android:layout_height="wrap_content"
+                                    android:text="2"
+                                    android:textColor="@color/court_muted"
+                                    android:textSize="12sp" />
+
+                                <ProgressBar
+                                    android:id="@+id/progressStar2"
+                                    style="?android:attr/progressBarStyleHorizontal"
+                                    android:layout_width="0dp"
+                                    android:layout_height="8dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:max="100"
+                                    android:progressDrawable="@drawable/bg_rating_progress"
+                                    tools:progress="0" />
+                            </LinearLayout>
+
+                            <!-- 1 sao -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="14dp"
+                                    android:layout_height="wrap_content"
+                                    android:text="1"
+                                    android:textColor="@color/court_muted"
+                                    android:textSize="12sp" />
+
+                                <ProgressBar
+                                    android:id="@+id/progressStar1"
+                                    style="?android:attr/progressBarStyleHorizontal"
+                                    android:layout_width="0dp"
+                                    android:layout_height="8dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:max="100"
+                                    android:progressDrawable="@drawable/bg_rating_progress"
+                                    tools:progress="0" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Danh sách thẻ đánh giá trượt ngang kiểu CH Play -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvReviews"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal" />
 
                     <TextView
                         android:id="@+id/reviewState"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:paddingVertical="12dp"
-                        android:textColor="@color/court_muted" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/previousReviews"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Trước" />
-
-                        <TextView
-                            android:id="@+id/reviewPage"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="8dp"
-                            android:textColor="@color/court_ink" />
-
-                        <Button
-                            android:id="@+id/nextReviews"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Sau" />
-                    </LinearLayout>
+                        android:textColor="@color/court_muted"
+                        android:textSize="13sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
