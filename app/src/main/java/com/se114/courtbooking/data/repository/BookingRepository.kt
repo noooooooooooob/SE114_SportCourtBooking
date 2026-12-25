@@ -21,6 +21,12 @@ data class RecurringConflict(
     val timeRange: String
 )
 
+/** Kết quả tạo gói lịch cố định: kèm danh sách buổi con để hẹn thông báo cho từng buổi. */
+data class RecurringBookingResult(
+    val summaryBooking: Booking,
+    val childBookings: List<Booking>
+)
+
 /** Both snapshots come from the same customer query pair. No additional reads per week. */
 internal data class CustomerSchedule(
     val bookings: List<Booking>,
@@ -309,7 +315,7 @@ class BookingRepository(
         paymentStatus: String,
         status: String = STATUS_CONFIRMED,
         bookingCode: String = generateBookingCode("RC")
-    ): Task<Booking> {
+    ): Task<RecurringBookingResult> {
         return checkRecurringConflicts(
             courtId, daysOfWeek, startDateIso, endDateIso, startTime, endTime
         ).onSuccessTask { conflicts ->
@@ -324,6 +330,7 @@ class BookingRepository(
             val sessionDates = expandRecurringSessionDates(daysOfWeek, startDateIso, endDateIso)
             val batch = firestore.batch()
             val childBookingIds = mutableListOf<String>()
+            val childBookings = mutableListOf<Booking>()
 
             sessionDates.forEachIndexed { index, dateIso ->
                 val childRef = firestore.collection(COLLECTION_BOOKINGS).document()
@@ -347,6 +354,7 @@ class BookingRepository(
                     recurringBookingId = recurringRef.id,
                     createdAt = now
                 )
+                childBookings.add(childBooking)
                 batch.set(childRef, childBooking)
             }
 
@@ -399,7 +407,7 @@ class BookingRepository(
                 if (!commitTask.isSuccessful) {
                     throw commitTask.exception ?: IllegalStateException("Không thể lưu lịch cố định")
                 }
-                summaryBooking
+                RecurringBookingResult(summaryBooking = summaryBooking, childBookings = childBookings)
             }
         }
     }

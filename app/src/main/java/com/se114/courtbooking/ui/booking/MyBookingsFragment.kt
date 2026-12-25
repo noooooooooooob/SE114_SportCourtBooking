@@ -3,6 +3,7 @@ package com.se114.courtbooking.ui.booking
 import android.app.Activity
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -35,7 +36,12 @@ class MyBookingsFragment : Fragment(R.layout.activity_my_bookings) {
                 kind = BookingKind.valueOf(savedInstanceState.getString("kind")!!)
             )
         }
-        screen = BookingWeekUi(ActivityMyBookingsBinding.bind(view), calendar, today, { viewModel.loadBookings() }) { booking ->
+        screen = BookingWeekUi(
+            ActivityMyBookingsBinding.bind(view),
+            calendar,
+            today,
+            { viewModel.loadBookings(today, force = true) }
+        ) { booking ->
             details.launch(BookingDetailActivity.createIntent(requireContext(), booking, isDemoBooking = false))
         }
 
@@ -43,14 +49,19 @@ class MyBookingsFragment : Fragment(R.layout.activity_my_bookings) {
             when (state) {
                 MyBookingsUiState.Loading -> screen?.loading()
                 is MyBookingsUiState.Loaded -> screen?.show(state.bookings, today)
-                MyBookingsUiState.Failed -> screen?.failed()
+                is MyBookingsUiState.Failed -> {
+                    screen?.failed(state.keepSessions)
+                    if (state.keepSessions && isAdded) {
+                        Toast.makeText(requireContext(), R.string.schedule_error, Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        viewModel.loadBookings()
+        viewModel.loadBookings(today)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

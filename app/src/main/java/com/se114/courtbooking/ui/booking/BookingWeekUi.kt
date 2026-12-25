@@ -83,10 +83,10 @@ internal class BookingWeekUi(
         render()
     }
 
-    fun failed() {
+    fun failed(keepSessions: Boolean = false) {
         failed = true
         isLoading = false
-        sessions = emptyList()
+        if (!keepSessions) sessions = emptyList()
         render()
     }
 

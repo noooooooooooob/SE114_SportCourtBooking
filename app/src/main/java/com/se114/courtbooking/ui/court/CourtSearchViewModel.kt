@@ -57,16 +57,23 @@ internal class CourtSearchViewModel : ViewModel() {
     fun currentControls(): CourtSearchControls = _controls.value ?: CourtSearchControls()
 
     fun loadFacilities() {
-        _uiState.value = CourtSearchUiState.Loading
+        val refreshing = facilities != null
+        if (!refreshing) {
+            _uiState.value = CourtSearchUiState.Loading
+        }
         repository.getActiveFacilities()
             .addOnSuccessListener { catalog ->
                 facilities = catalog
-                checkDate()
+                checkDate(keepResults = refreshing)
             }
             .addOnFailureListener { error ->
                 Log.w("CourtSearchViewModel", "Unable to read facilities", error)
-                facilities = null
-                _uiState.value = CourtSearchUiState.Error
+                if (refreshing) {
+                    _noticeRes.value = R.string.court_search_error
+                } else {
+                    facilities = null
+                    _uiState.value = CourtSearchUiState.Error
+                }
             }
     }
 
@@ -126,7 +133,22 @@ internal class CourtSearchViewModel : ViewModel() {
         checkDate()
     }
 
-    private fun checkDate() {
+    fun applyCriteria(criteria: CourtSearchCriteria) {
+        keyword = criteria.keyword.trim()
+        appliedDistrict = criteria.district
+        appliedDate = criteria.date
+        _controls.value = currentControls().copy(
+            district = criteria.district,
+            date = criteria.date
+        )
+        if (facilities != null) {
+            checkDate()
+        } else {
+            searchRequest++
+        }
+    }
+
+    private fun checkDate(keepResults: Boolean = false) {
         val request = ++searchRequest
         val selected = appliedDate
         availableIds = null
@@ -137,7 +159,9 @@ internal class CourtSearchViewModel : ViewModel() {
         }
 
         resultsReady = false
-        _uiState.value = CourtSearchUiState.CheckingDate
+        if (!keepResults) {
+            _uiState.value = CourtSearchUiState.CheckingDate
+        }
         repository.getAvailableFacilityIds(selected.toString())
             .addOnSuccessListener { ids ->
                 if (request == searchRequest) {

@@ -1,8 +1,9 @@
 package com.se114.courtbooking.ui.booking
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
@@ -11,25 +12,26 @@ import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
-import com.se114.courtbooking.data.model.RecurringBooking
 import com.se114.courtbooking.data.model.Review
+import com.se114.courtbooking.data.repository.BookingChanges
+import com.se114.courtbooking.notifications.BookingReminderScheduler
 import kotlin.math.round
 
 sealed class CancelBookingUiState {
     data object Idle : CancelBookingUiState()
     data object Cancelling : CancelBookingUiState()
-    data object Success : CancelBookingUiState()
+    data class Success(val targetId: String) : CancelBookingUiState()
     data object Error : CancelBookingUiState()
 }
 
 internal sealed class ReviewSubmitUiState {
     data object Idle : ReviewSubmitUiState()
     data object Submitting : ReviewSubmitUiState()
-    data class Success(val review: BookingReview) : ReviewSubmitUiState()
+    data class Success(val review: BookingReview, val isNewReview: Boolean) : ReviewSubmitUiState()
     data class Error(val messageRes: Int) : ReviewSubmitUiState()
 }
 
-internal class BookingDetailViewModel : ViewModel() {
+internal class BookingDetailViewModel(application: Application) : AndroidViewModel(application) {
     private val firestore = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
@@ -159,7 +161,12 @@ internal class BookingDetailViewModel : ViewModel() {
                         batch.update(doc.reference, "status", STATUS_CANCELLED)
                     }
                     batch.commit()
-                        .addOnSuccessListener { _cancelState.value = CancelBookingUiState.Success }
+                        .addOnSuccessListener {
+                            auth.currentUser?.uid?.let(BookingChanges::markChanged)
+                            val cancelledIds = snapshot.documents.map { it.id }
+                            BookingReminderScheduler.cancelForBookings(getApplication(), cancelledIds)
+                            _cancelState.value = CancelBookingUiState.Success(targetRecurringId)
+                        }
                         .addOnFailureListener { _cancelState.value = CancelBookingUiState.Error }
                 }
                 .addOnFailureListener { _cancelState.value = CancelBookingUiState.Error }
@@ -173,7 +180,11 @@ internal class BookingDetailViewModel : ViewModel() {
             STATUS_CANCELLED
         )
         batch.commit()
-            .addOnSuccessListener { _cancelState.value = CancelBookingUiState.Success }
+            .addOnSuccessListener {
+                auth.currentUser?.uid?.let(BookingChanges::markChanged)
+                BookingReminderScheduler.cancelForBooking(getApplication(), bookingId)
+                _cancelState.value = CancelBookingUiState.Success(bookingId)
+            }
             .addOnFailureListener { _cancelState.value = CancelBookingUiState.Error }
     }
 
@@ -190,7 +201,14 @@ internal class BookingDetailViewModel : ViewModel() {
             }
     }
 
-    fun saveReview(bookingId: String, facilityId: String, rating: Int, comment: String, defaultName: String) {
+    fun saveReview(
+        bookingId: String,
+        facilityId: String,
+        rating: Int,
+        comment: String,
+        defaultName: String,
+        isNewReview: Boolean
+    ) {
         val user = auth.currentUser
         if (user == null) {
             _reviewSubmitState.value = ReviewSubmitUiState.Error(R.string.voyager_login_required)
@@ -225,7 +243,7 @@ internal class BookingDetailViewModel : ViewModel() {
                 firestore.collection(COLLECTION_REVIEWS).document(bookingId).set(reviewDoc)
             }
             .addOnSuccessListener {
-                _reviewSubmitState.value = ReviewSubmitUiState.Success(BookingReview(rating, comment))
+                _reviewSubmitState.value = ReviewSubmitUiState.Success(BookingReview(rating, comment), isNewReview)
                 updateFacilityRating(facilityId)
             }
             .addOnFailureListener {

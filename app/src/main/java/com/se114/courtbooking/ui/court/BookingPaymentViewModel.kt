@@ -1,11 +1,15 @@
 package com.se114.courtbooking.ui.court
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.data.model.Booking
+import com.se114.courtbooking.data.repository.BookingChanges
 import com.se114.courtbooking.data.repository.BookingRepository
+import com.se114.courtbooking.notifications.BookingNotificationHelper
+import com.se114.courtbooking.notifications.BookingReminderScheduler
 
 sealed class BookingPaymentUiState {
     data object Idle : BookingPaymentUiState()
@@ -15,7 +19,7 @@ sealed class BookingPaymentUiState {
     data class Error(val message: String) : BookingPaymentUiState()
 }
 
-class BookingPaymentViewModel : ViewModel() {
+class BookingPaymentViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = BookingRepository()
     private val auth = FirebaseAuth.getInstance()
 
@@ -49,7 +53,8 @@ class BookingPaymentViewModel : ViewModel() {
         }
 
         _state.value = BookingPaymentUiState.Submitting
-        val task = if (isRecurring) {
+        val app = getApplication<Application>()
+        if (isRecurring) {
             repository.createRecurringBooking(
                 customerId = user.uid,
                 facilityId = facilityId,
@@ -67,7 +72,16 @@ class BookingPaymentViewModel : ViewModel() {
                 totalAmount = totalAmount,
                 paymentStatus = paymentStatus,
                 bookingCode = bookingCode
-            )
+            ).addOnSuccessListener { result ->
+                BookingChanges.markChanged(user.uid)
+                BookingNotificationHelper.showBookingBooked(app, result.summaryBooking, isRecurring = true)
+                BookingReminderScheduler.scheduleForBookings(app, user.uid, result.childBookings)
+                _state.value = BookingPaymentUiState.Success(result.summaryBooking)
+            }.addOnFailureListener { error ->
+                _state.value = BookingPaymentUiState.Error(
+                    error.message ?: "Không thể lưu lịch đặt. Vui lòng thử lại!"
+                )
+            }
         } else {
             repository.createSingleBooking(
                 customerId = user.uid,
@@ -83,15 +97,16 @@ class BookingPaymentViewModel : ViewModel() {
                 totalAmount = totalAmount,
                 paymentStatus = paymentStatus,
                 bookingCode = bookingCode
-            )
-        }
-
-        task.addOnSuccessListener { created ->
-            _state.value = BookingPaymentUiState.Success(created)
-        }.addOnFailureListener { error ->
-            _state.value = BookingPaymentUiState.Error(
-                error.message ?: "Không thể lưu lịch đặt. Vui lòng thử lại!"
-            )
+            ).addOnSuccessListener { created ->
+                BookingChanges.markChanged(user.uid)
+                BookingNotificationHelper.showBookingBooked(app, created, isRecurring = false)
+                BookingReminderScheduler.scheduleForBooking(app, user.uid, created)
+                _state.value = BookingPaymentUiState.Success(created)
+            }.addOnFailureListener { error ->
+                _state.value = BookingPaymentUiState.Error(
+                    error.message ?: "Không thể lưu lịch đặt. Vui lòng thử lại!"
+                )
+            }
         }
     }
 

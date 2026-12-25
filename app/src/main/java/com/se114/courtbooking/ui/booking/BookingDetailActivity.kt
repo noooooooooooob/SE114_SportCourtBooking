@@ -23,8 +23,11 @@ import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Booking
 import com.se114.courtbooking.data.model.RecurringBooking
 import com.se114.courtbooking.data.repository.BookingRepository
+import com.se114.courtbooking.data.repository.BookingChanges
 import com.se114.courtbooking.databinding.ActivityBookingDetailBinding
 import com.se114.courtbooking.databinding.ItemRecurringSessionBinding
+import com.se114.courtbooking.notifications.BookingNotificationHelper
+import com.se114.courtbooking.notifications.BookingReminderScheduler
 import com.se114.courtbooking.utils.enableNightEdgeToEdge
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -100,8 +103,18 @@ class BookingDetailActivity : AppCompatActivity() {
             when (state) {
                 CancelBookingUiState.Idle -> binding.btnCancelBooking.isEnabled = true
                 CancelBookingUiState.Cancelling -> binding.btnCancelBooking.isEnabled = false
-                CancelBookingUiState.Success -> {
+                is CancelBookingUiState.Success -> {
                     status = STATUS_CANCELLED
+                    com.se114.courtbooking.notifications.BookingNotificationHelper.showBookingCancelled(
+                        context = this,
+                        bookingId = state.targetId,
+                        facilityName = binding.tvFacilityName.text.toString(),
+                        dateText = if (isRecurring) binding.tvWeekdays.text.toString()
+                        else intent.getStringExtra(EXTRA_BOOKING_DATE).orEmpty(),
+                        startTime = binding.tvStartTime.text.toString(),
+                        endTime = binding.tvEndTime.text.toString(),
+                        isRecurring = isRecurring
+                    )
                     setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT_BOOKING_ID, bookingId))
                     Toast.makeText(this, R.string.booking_detail_cancel_success, Toast.LENGTH_SHORT).show()
                     viewModel.resetCancelState()
@@ -132,6 +145,14 @@ class BookingDetailActivity : AppCompatActivity() {
                     reviewStore.save(bookingId, state.review)
                     savedReview = state.review
                     showSavedReview(state.review)
+                    if (state.isNewReview) {
+                        com.se114.courtbooking.notifications.BookingNotificationHelper.showReviewThanks(
+                            context = this,
+                            bookingId = bookingId,
+                            facilityName = binding.tvFacilityName.text.toString(),
+                            rating = state.review.rating
+                        )
+                    }
                     viewModel.resetReviewSubmitState()
                 }
                 is ReviewSubmitUiState.Error -> {
@@ -502,7 +523,8 @@ class BookingDetailActivity : AppCompatActivity() {
                     facilityId = facilityId,
                     rating = selectedRating,
                     comment = comment,
-                    defaultName = getString(R.string.profile_default_name)
+                    defaultName = getString(R.string.profile_default_name),
+                    isNewReview = savedReview == null
                 )
             }
         }

@@ -7,6 +7,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
+import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.data.repository.BookingInbox
 import com.se114.courtbooking.data.repository.FacilityRepository
 import java.time.LocalDate
@@ -18,6 +19,8 @@ internal class HomeViewModel(application: Application) : AndroidViewModel(applic
     private var inboxListener: ListenerRegistration? = null
     private var listeningUid: String? = null
 
+    private var rawFacilities: List<Facility>? = null
+
     private val _featuredCourts = MutableLiveData<List<HomeFeaturedCourt>>()
     val featuredCourts: LiveData<List<HomeFeaturedCourt>> = _featuredCourts
 
@@ -27,15 +30,18 @@ internal class HomeViewModel(application: Application) : AndroidViewModel(applic
     private val _hasUnreadNotifications = MutableLiveData(false)
     val hasUnreadNotifications: LiveData<Boolean> = _hasUnreadNotifications
 
-    private val _selectedDate = MutableLiveData(LocalDate.now(VIETNAM_ZONE))
-    val selectedDate: LiveData<LocalDate> = _selectedDate
+    private val _selectedDate = MutableLiveData<LocalDate?>(null)
+    val selectedDate: LiveData<LocalDate?> = _selectedDate
 
-    private val _selectedDistrict = MutableLiveData("Quận 1")
-    val selectedDistrict: LiveData<String> = _selectedDistrict
+    private val _selectedDistrict = MutableLiveData<String?>(null)
+    val selectedDistrict: LiveData<String?> = _selectedDistrict
+
+    fun currentFacilities(): List<Facility>? = rawFacilities
 
     fun loadFeaturedCourts() {
         facilityRepository.getActiveFacilities()
             .addOnSuccessListener { facilities ->
+                rawFacilities = facilities
                 _featuredCourts.value = facilities.featuredCourts().map { facility ->
                     HomeFeaturedCourt(
                         name = facility.name,
@@ -59,11 +65,22 @@ internal class HomeViewModel(application: Application) : AndroidViewModel(applic
             }
     }
 
-    fun selectDate(date: LocalDate) {
+    fun reloadFacilities(onComplete: (List<Facility>?) -> Unit) {
+        facilityRepository.getActiveFacilities()
+            .addOnSuccessListener { facilities ->
+                rawFacilities = facilities
+                onComplete(facilities)
+            }
+            .addOnFailureListener {
+                onComplete(null)
+            }
+    }
+
+    fun selectDate(date: LocalDate?) {
         _selectedDate.value = date
     }
 
-    fun selectDistrict(district: String) {
+    fun selectDistrict(district: String?) {
         _selectedDistrict.value = district
     }
 
@@ -77,7 +94,7 @@ internal class HomeViewModel(application: Application) : AndroidViewModel(applic
         if (inboxListener != null && listeningUid == uid) return
         stopInboxListener()
         listeningUid = uid
-        inboxListener = BookingInbox(getApplication(), uid).listen(
+        inboxListener = BookingInbox(getApplication(), uid, syncReminders = true).listen(
             onError = { _hasUnreadNotifications.value = false },
             onNotices = { notices -> _hasUnreadNotifications.value = notices.any { it.unread } }
         )

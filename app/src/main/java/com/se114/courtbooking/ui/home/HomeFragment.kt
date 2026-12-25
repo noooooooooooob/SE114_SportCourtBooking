@@ -6,22 +6,22 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.datepicker.MaterialDatePicker
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.se114.courtbooking.ui.main.MainActivity
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.FragmentHomeBinding
+import com.se114.courtbooking.ui.court.CourtSearchCriteria
+import com.se114.courtbooking.ui.court.showCourtDatePicker
+import com.se114.courtbooking.ui.court.showCourtDistrictPicker
+import com.se114.courtbooking.ui.main.MainActivity
 import com.se114.courtbooking.ui.notifications.NotificationsActivity
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -44,6 +44,14 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        savedInstanceState?.let {
+            if (it.containsKey("selectedDate")) {
+                viewModel.selectDate(it.getString("selectedDate")?.let(LocalDate::parse))
+            }
+            if (it.containsKey("selectedDistrict")) {
+                viewModel.selectDistrict(it.getString("selectedDistrict"))
+            }
+        }
         setupFeaturedCourts()
         observeViewModel()
         setupClickListeners()
@@ -72,63 +80,77 @@ class HomeFragment : Fragment() {
             binding.notificationDot.isVisible = unread
         }
         viewModel.selectedDate.observe(viewLifecycleOwner) { selectedDate ->
-            val today = LocalDate.now(HomeViewModel.VIETNAM_ZONE)
-            binding.btnChooseDate.text = if (selectedDate == today) {
-                getString(R.string.home_today)
-            } else {
-                selectedDate.format(DATE_LABEL)
-            }
+            binding.btnChooseDate.text = selectedDate?.format(DATE_LABEL)
+                ?: getString(R.string.court_search_date)
         }
         viewModel.selectedDistrict.observe(viewLifecycleOwner) { district ->
             binding.btnChooseDistrict.text = district
+                ?: getString(R.string.court_search_district)
         }
     }
 
     private fun setupClickListeners() {
         binding.btnChooseDate.setOnClickListener { showDatePicker() }
         binding.btnChooseDistrict.setOnClickListener { showDistrictPicker() }
-        binding.btnFindCourts.setOnClickListener { openCourtSearch() }
+        binding.btnFindCourts.setOnClickListener { submitSearch() }
         binding.btnSeeMore.setOnClickListener { openCourtSearch() }
         binding.btnNotifications.setOnClickListener {
             startActivity(Intent(requireContext(), NotificationsActivity::class.java))
         }
         binding.etHomeSearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                openCourtSearch()
+                submitSearch()
                 true
             } else false
         }
     }
 
     private fun showDatePicker() {
-        val current = viewModel.selectedDate.value ?: LocalDate.now(HomeViewModel.VIETNAM_ZONE)
-        val selection = current.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        val picker = MaterialDatePicker.Builder.datePicker()
-            .setTitleText(R.string.home_date_picker_title)
-            .setSelection(selection)
-            .build()
-        picker.addOnPositiveButtonClickListener { timestamp ->
-            val picked = Instant.ofEpochMilli(timestamp).atZone(ZoneOffset.UTC).toLocalDate()
-            viewModel.selectDate(picked)
+        showCourtDatePicker(requireContext(), viewModel.selectedDate.value) {
+            viewModel.selectDate(it)
         }
-        picker.show(childFragmentManager, "home_date_picker")
     }
 
     private fun showDistrictPicker() {
-        val districts = arrayOf("Quận 1", "Quận 3", "Quận 5", "Quận 7", "Bình Thạnh", "Thủ Đức")
-        val selectedIndex = districts.indexOf(viewModel.selectedDistrict.value).coerceAtLeast(0)
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.home_district_picker_title)
-            .setSingleChoiceItems(districts, selectedIndex) { dialog, index ->
-                viewModel.selectDistrict(districts[index])
-                dialog.dismiss()
+        val catalog = viewModel.currentFacilities()
+        if (catalog != null) {
+            showCourtDistrictPicker(requireContext(), catalog, viewModel.selectedDistrict.value) {
+                viewModel.selectDistrict(it)
             }
-            .setNegativeButton(R.string.court_search_cancel, null)
-            .show()
+            return
+        }
+        binding.btnChooseDistrict.isEnabled = false
+        viewModel.reloadFacilities { loaded ->
+            _binding?.btnChooseDistrict?.isEnabled = true
+            if (loaded != null && _binding != null && isResumed) {
+                showDistrictPicker()
+            } else if (loaded == null && isAdded && _binding != null) {
+                Toast.makeText(requireContext(), R.string.court_search_error, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun submitSearch() {
+        val criteria = CourtSearchCriteria(
+            binding.etHomeSearch.text.toString().trim(),
+            viewModel.selectedDate.value,
+            viewModel.selectedDistrict.value
+        )
+        requireContext().getSystemService(InputMethodManager::class.java)
+            ?.hideSoftInputFromWindow(binding.etHomeSearch.windowToken, 0)
+        binding.etHomeSearch.clearFocus()
+        parentFragmentManager.setFragmentResult(CourtSearchCriteria.RESULT_KEY, criteria.toBundle())
+        openCourtSearch()
     }
 
     private fun openCourtSearch() {
         (activity as? MainActivity)?.findViewById<ViewPager2>(R.id.mainViewPager)?.setCurrentItem(1, true)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("selectedDate", viewModel.selectedDate.value?.toString())
+        outState.putString("selectedDistrict", viewModel.selectedDistrict.value)
     }
 
     override fun onResume() {

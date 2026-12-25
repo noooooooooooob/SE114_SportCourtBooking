@@ -9,10 +9,13 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.repository.BookingInbox
 import com.se114.courtbooking.data.repository.BookingNotice
+import com.se114.courtbooking.data.repository.BookingNoticeCache
 
 internal class NotificationsViewModel(application: Application) : AndroidViewModel(application) {
     private var inbox: BookingInbox? = null
     private var listener: ListenerRegistration? = null
+    private var activeUid: String? = null
+    private val highlightedUnread = mutableMapOf<String, String>()
 
     private val _notices = MutableLiveData<List<BookingNotice>>(emptyList())
     val notices: LiveData<List<BookingNotice>> = _notices
@@ -23,17 +26,45 @@ internal class NotificationsViewModel(application: Application) : AndroidViewMod
     fun startListening() {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) {
+            BookingNoticeCache.clear()
+            activeUid = null
+            _notices.value = emptyList()
             _emptyOrErrorRes.value = R.string.voyager_login_required
             return
         }
+        if (activeUid != uid) {
+            activeUid = uid
+            highlightedUnread.clear()
+            val cached = BookingNoticeCache.get(uid)
+            val list = cached.orEmpty()
+            _notices.value = list
+            _emptyOrErrorRes.value = when {
+                cached == null -> R.string.voyager_loading
+                list.isEmpty() -> R.string.inbox_empty
+                else -> null
+            }
+        }
+
         stopListening()
         val bookingInbox = BookingInbox(getApplication(), uid)
         inbox = bookingInbox
         listener = bookingInbox.listen(
-            onError = { _emptyOrErrorRes.value = R.string.inbox_error },
+            onError = {
+                if (_notices.value.isNullOrEmpty()) {
+                    _emptyOrErrorRes.value = R.string.inbox_error
+                }
+            },
             onNotices = { updated ->
-                _notices.value = updated
-                _emptyOrErrorRes.value = if (updated.isEmpty()) R.string.inbox_empty else null
+                updated.filter { it.unread }.forEach { notice ->
+                    highlightedUnread[notice.id] = notice.readToken
+                }
+                bookingInbox.markAllRead(updated)
+                val displayList = updated.map { notice ->
+                    notice.copy(unread = highlightedUnread[notice.id] == notice.readToken)
+                }
+                BookingNoticeCache.put(uid, displayList.map { it.copy(unread = false) })
+                _notices.value = displayList
+                _emptyOrErrorRes.value = if (displayList.isEmpty()) R.string.inbox_empty else null
             }
         )
     }
@@ -45,10 +76,9 @@ internal class NotificationsViewModel(application: Application) : AndroidViewMod
 
     fun markRead(notice: BookingNotice) {
         inbox?.markRead(notice)
+        highlightedUnread.remove(notice.id)
         _notices.value = _notices.value.orEmpty().map {
-            if (it.id == notice.id && it.booking.status == notice.booking.status) {
-                it.copy(unread = false)
-            } else it
+            if (it.id == notice.id && it.readToken == notice.readToken) it.copy(unread = false) else it
         }
     }
 
