@@ -1,7 +1,9 @@
 package com.se114.courtbooking.ui.booking
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -42,6 +44,8 @@ class BookingDetailActivity : AppCompatActivity() {
 
     private var bookingId = ""
     private var facilityId = ""
+    private var resolvedFacilityAddress = ""
+    private var resolvedCoordinates = ""
     private var recurringBookingId: String? = null
     private var isRecurring = false
     private var isDemoBooking = false
@@ -74,6 +78,7 @@ class BookingDetailActivity : AppCompatActivity() {
         setupRecurringSessionsList()
         setupReviewForm()
         binding.btnBack.setOnClickListener { finish() }
+        binding.layoutFacilityAddress.setOnClickListener { openDirections() }
         binding.btnCancelBooking.setOnClickListener { confirmCancellation() }
     }
 
@@ -239,18 +244,16 @@ class BookingDetailActivity : AppCompatActivity() {
             binding.tvHourlyPriceLabel.setText(R.string.booking_detail_price_per_session)
             binding.tvTotalLabel.setText(R.string.booking_detail_total_per_session)
             binding.btnCancelBooking.setText(R.string.booking_detail_cancel_recurring)
-            binding.tvCancelHint.setText(R.string.booking_detail_recurring_cancel_hint)
         } else {
             binding.tvDurationLabel.setText(R.string.booking_detail_duration)
             binding.tvHourlyPriceLabel.setText(R.string.booking_detail_hourly_price)
             binding.tvTotalLabel.setText(R.string.booking_detail_total)
             binding.btnCancelBooking.setText(R.string.booking_detail_cancel_booking)
-            binding.tvCancelHint.setText(R.string.booking_detail_cancel_hint)
         }
     }
 
     private fun loadFacilityDetails() {
-        viewModel.loadFacilityDetails(facilityId)
+        viewModel.loadFacilityDetails(facilityId, binding.tvFacilityName.text.toString())
     }
 
     private fun loadRecurringDetails() {
@@ -326,8 +329,17 @@ class BookingDetailActivity : AppCompatActivity() {
     }
 
     private fun bindFacility(document: DocumentSnapshot) {
-        document.getString("address")?.takeIf(String::isNotBlank)?.let {
-            binding.tvFacilityAddress.text = it
+        val address = document.getString("address")?.takeIf(String::isNotBlank)
+            ?: document.getString("district")?.takeIf(String::isNotBlank)
+        if (address != null) {
+            resolvedFacilityAddress = address
+            binding.tvFacilityAddress.text = address
+            binding.layoutFacilityAddress.contentDescription = getString(R.string.court_detail_open_directions, address)
+        }
+        val lat = document.getDouble("latitude") ?: 0.0
+        val lng = document.getDouble("longitude") ?: 0.0
+        if (lat != 0.0 && lng != 0.0) {
+            resolvedCoordinates = "$lat,$lng"
         }
         val imageUrl = (document.get("images") as? List<*>)
             ?.filterIsInstance<String>()
@@ -338,6 +350,33 @@ class BookingDetailActivity : AppCompatActivity() {
                 .placeholder(R.drawable.court_photo_placeholder)
                 .error(R.drawable.court_photo_placeholder)
                 .into(binding.ivFacilityImage)
+        }
+    }
+
+    private fun openDirections() {
+        val destination = resolvedFacilityAddress.ifBlank {
+            resolvedCoordinates.ifBlank { binding.tvFacilityName.text.toString().trim() }
+        }
+        if (destination.isBlank()) return
+
+        val mapsDirectionsUri = Uri.parse("https://www.google.com/maps/dir/")
+            .buildUpon()
+            .appendQueryParameter("api", "1")
+            .appendQueryParameter("destination", destination)
+            .appendQueryParameter("region", "VN")
+            .appendQueryParameter("hl", "vi")
+            .build()
+        val mapsPreviewIntent = Intent(Intent.ACTION_VIEW, mapsDirectionsUri)
+            .setPackage("com.google.android.apps.maps")
+
+        try {
+            startActivity(mapsPreviewIntent)
+        } catch (_: ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, mapsDirectionsUri))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, R.string.court_detail_maps_unavailable, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -422,8 +461,6 @@ class BookingDetailActivity : AppCompatActivity() {
         // Chỉ lịch chưa hoàn tất và chưa hủy mới còn thao tác hủy.
         val canCancel = status.equals(STATUS_CONFIRMED, true) || status.equals(STATUS_PENDING, true)
         binding.btnCancelBooking.visibility = if (canCancel) View.VISIBLE else View.GONE
-        binding.tvCancelHint.visibility = if (canCancel) View.VISIBLE else View.GONE
-        binding.tvCancelHintContainer.visibility = if (canCancel) View.VISIBLE else View.GONE
         binding.cardReview.visibility = if (status.equals(STATUS_COMPLETED, true)) View.VISIBLE else View.GONE
     }
 

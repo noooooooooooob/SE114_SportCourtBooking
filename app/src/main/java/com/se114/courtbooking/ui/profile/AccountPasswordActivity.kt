@@ -34,6 +34,13 @@ class AccountPasswordActivity : AppCompatActivity() {
         binding.root.applyFormInsets()
 
         binding.profileAvatar.showProfileAvatar(user)
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(user.uid)
+            .get()
+            .addOnSuccessListener(this) { snapshot ->
+                binding.profileAvatar.showProfileAvatar(user, snapshot.getString("avatarBase64"))
+            }
         binding.profileEmail.text = email
         binding.btnBack.setOnClickListener { finish() }
 

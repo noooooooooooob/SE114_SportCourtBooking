@@ -12,6 +12,15 @@
     <string name="schedule_current">Tuần này</string>
     <string name="schedule_month">Tháng %1$d, %2$d</string>
     <string name="schedule_whole_week">Xem cả tuần</string>
+    <string name="schedule_whole_month">Xem cả tháng</string>
+    <string name="schedule_mode_week">Tuần</string>
+    <string name="schedule_mode_month">Tháng</string>
+    <string name="schedule_empty_month">Không có lịch phù hợp trong tháng</string>
+    <string name="schedule_all_fixed_packages">Tất cả gói cố định</string>
+    <string name="schedule_fixed_summary">%1$d gói · %2$d buổi</string>
+    <string name="schedule_empty_fixed">Không có gói đặt lịch cố định nào</string>
+    <string name="schedule_package_badge">GÓI</string>
+    <string name="schedule_sessions_count">%1$d buổi</string>
     <string name="schedule_count">%1$d buổi</string>
     <string name="schedule_hours">%1$d giờ</string>
     <string name="schedule_minutes">%1$d phút</string>

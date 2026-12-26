@@ -53,8 +53,7 @@ class BookingWeekUiTest {
             onView(withId(R.id.bookingDay)).perform(click())
             onView(withId(R.id.summary)).perform(click())
             scenario.onActivity { assertEquals(2, binding.rvBookings.adapter!!.itemCount) }
-            onView(withId(R.id.filterType)).perform(click())
-            onView(withText(R.string.schedule_fixed)).perform(click())
+            onView(withId(R.id.btnKindFixed)).perform(click())
             scenario.onActivity { assertEquals(1, binding.rvBookings.adapter!!.itemCount) }
             onView(withId(R.id.bookingDay)).perform(click())
             assertEquals(listOf("once", "group"), opened)

@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.util.Base64
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -27,9 +28,12 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.firebase.auth.FirebaseAuth
 import com.se114.courtbooking.R
 import com.se114.courtbooking.databinding.ActivityFacilityDetailBinding
 import com.se114.courtbooking.databinding.ItemFacilityReviewBinding
+import com.se114.courtbooking.ui.profile.avatarFile
 import com.google.android.material.chip.Chip
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -105,7 +109,152 @@ class FacilityDetailFragment : Fragment() {
     private fun setupReviewCarousel() {
         binding.rvReviews.layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        binding.rvReviews.adapter = ReviewCarouselAdapter()
+        binding.rvReviews.adapter = ReviewCarouselAdapter(::showReviewerComments)
+    }
+
+    private fun showReviewerComments(item: FacilityReviewItem) {
+        val context = requireContext()
+        val entries = item.entries.ifEmpty {
+            listOf(FacilityReviewEntry(item.rating, item.comment, item.dateLabel))
+        }
+        val density = resources.displayMetrics.density
+        val dp: (Int) -> Int = { (it * density).toInt() }
+
+        val dialog = BottomSheetDialog(context)
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(ContextCompat.getColor(context, R.color.night_canvas))
+            setPadding(dp(20), dp(18), dp(20), dp(24))
+        }
+
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val avatarSize = dp(40)
+        val avatarContainer = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(avatarSize, avatarSize)
+        }
+        val avatarText = TextView(context).apply {
+            layoutParams = FrameLayout.LayoutParams(avatarSize, avatarSize)
+            setBackgroundResource(R.drawable.bg_review_avatar)
+            gravity = android.view.Gravity.CENTER
+            text = item.initial
+            setTextColor(ContextCompat.getColor(context, R.color.night_mint))
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        val avatarImage = ImageView(context).apply {
+            layoutParams = FrameLayout.LayoutParams(avatarSize, avatarSize)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+        }
+        val remoteBytes = item.avatarBase64.takeIf { it.isNotBlank() }?.let {
+            runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull()
+        }
+        val localFile = if (item.isCurrentUser) {
+            FirebaseAuth.getInstance().currentUser?.uid
+                ?.let { context.avatarFile(it) }
+                ?.takeIf { it.isFile }
+        } else null
+        val avatarSource: Any? = remoteBytes
+            ?: item.avatarUrl.takeIf { it.startsWith("https://") }
+            ?: localFile
+        if (avatarSource != null) {
+            avatarText.visibility = View.GONE
+            avatarImage.visibility = View.VISIBLE
+            Glide.with(avatarImage).load(avatarSource).circleCrop().into(avatarImage)
+        }
+        avatarContainer.addView(avatarText)
+        avatarContainer.addView(avatarImage)
+        header.addView(avatarContainer)
+
+        val titleBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(12)
+            }
+        }
+        titleBox.addView(TextView(context).apply {
+            text = item.reviewerName
+            setTextColor(ContextCompat.getColor(context, R.color.court_ink))
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        titleBox.addView(TextView(context).apply {
+            text = "${entries.size} đánh giá cho sân này"
+            setTextColor(ContextCompat.getColor(context, R.color.court_muted))
+            textSize = 12f
+        })
+        header.addView(titleBox)
+        root.addView(header)
+
+        val scroll = android.widget.ScrollView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(14)
+            }
+        }
+        val list = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        entries.forEach { entry ->
+            val card = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_night_field)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(10)
+                }
+            }
+            val metaRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            metaRow.addView(TextView(context).apply {
+                text = "★".repeat(entry.rating) + "☆".repeat(5 - entry.rating)
+                setTextColor(ContextCompat.getColor(context, R.color.court_accent))
+                textSize = 13f
+                letterSpacing = 0.06f
+            })
+            if (entry.dateLabel.isNotBlank()) {
+                metaRow.addView(TextView(context).apply {
+                    text = entry.dateLabel
+                    setTextColor(ContextCompat.getColor(context, R.color.court_muted))
+                    textSize = 12f
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        marginStart = dp(8)
+                    }
+                })
+            }
+            card.addView(metaRow)
+            card.addView(TextView(context).apply {
+                text = entry.comment
+                setTextColor(ContextCompat.getColor(context, R.color.court_ink))
+                textSize = 14f
+                setLineSpacing(dp(4).toFloat(), 1f)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(6)
+                }
+            })
+            list.addView(card)
+        }
+        scroll.addView(list)
+        root.addView(scroll)
+
+        dialog.setContentView(root)
+        dialog.show()
     }
 
     private fun observeViewModel() {
@@ -371,13 +520,13 @@ class FacilityDetailFragment : Fragment() {
         _binding = null
     }
 
-    private class ReviewCarouselAdapter :
+    private class ReviewCarouselAdapter(
+        private val onClick: (FacilityReviewItem) -> Unit
+    ) :
         ListAdapter<FacilityReviewItem, ReviewCarouselAdapter.Holder>(
             object : DiffUtil.ItemCallback<FacilityReviewItem>() {
                 override fun areItemsTheSame(oldItem: FacilityReviewItem, newItem: FacilityReviewItem) =
-                    oldItem.reviewerName == newItem.reviewerName &&
-                        oldItem.dateLabel == newItem.dateLabel &&
-                        oldItem.comment == newItem.comment
+                    oldItem.reviewerKey == newItem.reviewerKey
 
                 override fun areContentsTheSame(oldItem: FacilityReviewItem, newItem: FacilityReviewItem) =
                     oldItem == newItem
@@ -391,7 +540,33 @@ class FacilityDetailFragment : Fragment() {
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val item = getItem(position)
             with(holder.binding) {
+                val context = root.context
                 reviewerAvatar.text = item.initial
+                val remoteBytes = item.avatarBase64.takeIf { it.isNotBlank() }?.let {
+                    runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull()
+                }
+                val localFile = if (item.isCurrentUser) {
+                    FirebaseAuth.getInstance().currentUser?.uid
+                        ?.let { context.avatarFile(it) }
+                        ?.takeIf { it.isFile }
+                } else null
+                val avatarSource: Any? = remoteBytes
+                    ?: item.avatarUrl.takeIf { it.startsWith("https://") }
+                    ?: localFile
+
+                if (avatarSource != null) {
+                    reviewerAvatar.visibility = View.GONE
+                    reviewerAvatarImage.visibility = View.VISIBLE
+                    Glide.with(reviewerAvatarImage)
+                        .load(avatarSource)
+                        .circleCrop()
+                        .into(reviewerAvatarImage)
+                } else {
+                    Glide.with(reviewerAvatarImage).clear(reviewerAvatarImage)
+                    reviewerAvatarImage.visibility = View.GONE
+                    reviewerAvatar.visibility = View.VISIBLE
+                }
+
                 reviewer.text = item.reviewerName
                 stars.text = "★".repeat(item.rating) + "☆".repeat(5 - item.rating)
                 stars.contentDescription =
@@ -399,6 +574,12 @@ class FacilityDetailFragment : Fragment() {
                 reviewDate.text = item.dateLabel
                 reviewDate.visibility = if (item.dateLabel.isNotBlank()) View.VISIBLE else View.GONE
                 comment.text = item.comment
+                val extraCount = item.entries.size - 1
+                moreComments.visibility = if (extraCount > 0) View.VISIBLE else View.GONE
+                if (extraCount > 0) {
+                    moreComments.text = "+$extraCount đánh giá khác · Xem tất cả ›"
+                }
+                root.setOnClickListener { onClick(item) }
             }
         }
     }

@@ -8,6 +8,7 @@
     android:paddingBottom="12dp">
 
     <LinearLayout
+        android:id="@+id/bookingsRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
@@ -28,18 +29,10 @@
                 android:textStyle="bold"
                 android:textColor="@color/home_ink"
                 android:textSize="27sp" />
-
-            <ImageButton
-                android:id="@+id/filterType"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
-                android:background="@drawable/bg_night_filter"
-                android:contentDescription="@string/schedule_filter"
-                android:src="@drawable/ic_week_filter"
-                app:tint="@color/night_accent" />
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/calendarCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -49,7 +42,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="15dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginEnd="4dp"
                 android:layout_marginTop="3dp"
                 android:gravity="center_vertical">
@@ -61,11 +54,47 @@
                     android:layout_weight="1"
                     android:gravity="center_vertical"
                     android:drawablePadding="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="@color/home_ink"
-                    android:textSize="16sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     app:drawableStartCompat="@drawable/ic_court_calendar"
                     app:drawableTint="@color/night_accent" />
+
+                <LinearLayout
+                    android:id="@+id/modeSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="2dp"
+                    android:background="@drawable/bg_mode_toggle"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="2dp">
+
+                    <TextView
+                        android:id="@+id/btnModeWeek"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_mode_toggle_active"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="@string/schedule_mode_week"
+                        android:textColor="@color/night_on_accent"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnModeMonth"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="@string/schedule_mode_month"
+                        android:textColor="@color/home_muted"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <ImageButton
                     android:id="@+id/previousWeek"
@@ -87,6 +116,16 @@
                 android:layout_marginBottom="10dp"
                 android:layout_marginTop="3dp"
                 android:orientation="horizontal" />
+
+            <LinearLayout
+                android:id="@+id/monthGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="7dp"
+                android:layout_marginBottom="10dp"
+                android:layout_marginTop="3dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
 
             <View
                 android:layout_width="match_parent"
@@ -153,6 +192,69 @@
                 android:minHeight="48dp"
                 android:gravity="center_vertical|end"
                 android:maxWidth="165dp" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvFeatured"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/featuredDots"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/kindSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_mode_toggle"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <TextView
+                android:id="@+id/btnKindAll"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_mode_toggle_active"
+                android:gravity="center"
+                android:text="@string/schedule_all"
+                android:textColor="@color/night_on_accent"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnKindSingle"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/schedule_single"
+                android:textColor="@color/home_muted"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnKindFixed"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/schedule_fixed"
+                android:textColor="@color/home_muted"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView

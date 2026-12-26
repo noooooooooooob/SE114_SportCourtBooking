@@ -488,6 +488,24 @@ class RecurringBookingFragment : Fragment() {
             val weekdayCodes = selectedDays.map { it.code }
             val startIso = toIsoDate(startDateCal)
             val endIso = toIsoDate(endDateCal)
+            val sessionDates = BookingRepository.expandRecurringSessionDates(weekdayCodes, startIso, endIso)
+            val todayIso = LocalDate.now(vietnamZone).toString()
+            if (startIso < todayIso) {
+                Toast.makeText(
+                    requireContext(),
+                    "Ngày bắt đầu không được nằm trong quá khứ!",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+            if (sessionDates.firstOrNull() == todayIso && BookingRepository.isSlotStarted(todayIso, first.startTime)) {
+                Toast.makeText(
+                    requireContext(),
+                    "Buổi đầu tiên hôm nay đã qua giờ đặt. Vui lòng chọn từ ngày mai hoặc đổi khung giờ!",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
 
             viewModel.checkRecurringConflicts(
                 courtId = court.id,

@@ -84,6 +84,9 @@ class EditProfileActivity : AppCompatActivity() {
             }
             val values = task.result.editableProfile()
             original = values
+            FirebaseAuth.getInstance().currentUser?.let { currentUser ->
+                profileAvatar.showProfileAvatar(currentUser, task.result.getString("avatarBase64"))
+            }
             editFullName.setText(values.fullName)
             editPhone.setText(values.phone)
             profileForm.isVisible = true
