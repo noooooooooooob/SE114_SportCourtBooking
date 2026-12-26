@@ -5,8 +5,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -16,14 +14,10 @@ import androidx.viewpager2.widget.ViewPager2
 import com.se114.courtbooking.R
 import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.FragmentHomeBinding
-import com.se114.courtbooking.ui.court.CourtSearchCriteria
-import com.se114.courtbooking.ui.court.showCourtDatePicker
-import com.se114.courtbooking.ui.court.showCourtDistrictPicker
+import com.se114.courtbooking.ui.booking.BookingDetailActivity
+import com.se114.courtbooking.ui.court.FacilityBookingActivity
 import com.se114.courtbooking.ui.main.MainActivity
 import com.se114.courtbooking.ui.notifications.NotificationsActivity
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 internal fun List<Facility>.featuredCourts(): List<Facility> =
     sortedByDescending { it.ratingAvg }.take(5)
@@ -34,6 +28,8 @@ class HomeFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel by lazy { ViewModelProvider(this)[HomeViewModel::class.java] }
     private var featuredAdapter: HomeFeaturedCourtAdapter? = null
+    private var favoriteAdapter: HomeFeaturedCourtAdapter? = null
+    private var recentAdapter: HomeFeaturedCourtAdapter? = null
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -44,31 +40,64 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        savedInstanceState?.let {
-            if (it.containsKey("selectedDate")) {
-                viewModel.selectDate(it.getString("selectedDate")?.let(LocalDate::parse))
-            }
-            if (it.containsKey("selectedDistrict")) {
-                viewModel.selectDistrict(it.getString("selectedDistrict"))
-            }
-        }
         setupFeaturedCourts()
         observeViewModel()
         setupClickListeners()
         viewModel.loadFeaturedCourts()
+        viewModel.loadUserDashboard()
     }
 
     private fun setupFeaturedCourts() {
+        val openFacility: (Facility) -> Unit = { facility ->
+            startActivity(FacilityBookingActivity.createIntent(requireContext(), facility))
+        }
         binding.featuredCourts.layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        val adapter = HomeFeaturedCourtAdapter()
-        featuredAdapter = adapter
-        binding.featuredCourts.adapter = adapter
+        featuredAdapter = HomeFeaturedCourtAdapter(openFacility).also {
+            binding.featuredCourts.adapter = it
+        }
+
+        binding.favoriteCourtsRecycler.layoutManager =
+            LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        favoriteAdapter = HomeFeaturedCourtAdapter(openFacility).also {
+            binding.favoriteCourtsRecycler.adapter = it
+        }
+
+        binding.recentCourtsRecycler.layoutManager =
+            LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        recentAdapter = HomeFeaturedCourtAdapter(openFacility).also {
+            binding.recentCourtsRecycler.adapter = it
+        }
     }
 
     private fun observeViewModel() {
         viewModel.featuredCourts.observe(viewLifecycleOwner) { items ->
             featuredAdapter?.submitList(items)
+        }
+        viewModel.favoriteCourts.observe(viewLifecycleOwner) { items ->
+            binding.favoriteSection.isVisible = items.isNotEmpty()
+            favoriteAdapter?.submitList(items)
+        }
+        viewModel.recentCourts.observe(viewLifecycleOwner) { items ->
+            binding.recentSection.isVisible = items.isNotEmpty()
+            recentAdapter?.submitList(items)
+        }
+        viewModel.nextBooking.observe(viewLifecycleOwner) { next ->
+            if (next == null) {
+                binding.nextBookingContent.isVisible = false
+                binding.nextBookingEmpty.isVisible = true
+                binding.nextBookingCard.setOnClickListener { openCourtSearch() }
+            } else {
+                binding.nextBookingEmpty.isVisible = false
+                binding.nextBookingContent.isVisible = true
+                binding.nextBookingDate.text = getString(R.string.home_next_booking_label) + " · " + next.dateLabel
+                binding.nextBookingTime.text = next.timeRange
+                binding.nextBookingFacility.text = next.facilityName
+                binding.nextBookingMeta.text = next.meta
+                binding.nextBookingCard.setOnClickListener {
+                    startActivity(BookingDetailActivity.createIntent(requireContext(), next.session.details, isDemoBooking = false))
+                }
+            }
         }
         viewModel.featuredError.observe(viewLifecycleOwner) { error ->
             if (!error.isNullOrBlank()) {
@@ -79,83 +108,24 @@ class HomeFragment : Fragment() {
         viewModel.hasUnreadNotifications.observe(viewLifecycleOwner) { unread ->
             binding.notificationDot.isVisible = unread
         }
-        viewModel.selectedDate.observe(viewLifecycleOwner) { selectedDate ->
-            binding.btnChooseDate.text = selectedDate?.format(DATE_LABEL)
-                ?: getString(R.string.court_search_date)
-        }
-        viewModel.selectedDistrict.observe(viewLifecycleOwner) { district ->
-            binding.btnChooseDistrict.text = district
-                ?: getString(R.string.court_search_district)
-        }
     }
 
     private fun setupClickListeners() {
-        binding.btnChooseDate.setOnClickListener { showDatePicker() }
-        binding.btnChooseDistrict.setOnClickListener { showDistrictPicker() }
-        binding.btnFindCourts.setOnClickListener { submitSearch() }
+        binding.btnQuickBook.setOnClickListener { openCourtSearch() }
         binding.btnSeeMore.setOnClickListener { openCourtSearch() }
         binding.btnNotifications.setOnClickListener {
             startActivity(Intent(requireContext(), NotificationsActivity::class.java))
         }
-        binding.etHomeSearch.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                submitSearch()
-                true
-            } else false
-        }
-    }
-
-    private fun showDatePicker() {
-        showCourtDatePicker(requireContext(), viewModel.selectedDate.value) {
-            viewModel.selectDate(it)
-        }
-    }
-
-    private fun showDistrictPicker() {
-        val catalog = viewModel.currentFacilities()
-        if (catalog != null) {
-            showCourtDistrictPicker(requireContext(), catalog, viewModel.selectedDistrict.value) {
-                viewModel.selectDistrict(it)
-            }
-            return
-        }
-        binding.btnChooseDistrict.isEnabled = false
-        viewModel.reloadFacilities { loaded ->
-            _binding?.btnChooseDistrict?.isEnabled = true
-            if (loaded != null && _binding != null && isResumed) {
-                showDistrictPicker()
-            } else if (loaded == null && isAdded && _binding != null) {
-                Toast.makeText(requireContext(), R.string.court_search_error, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun submitSearch() {
-        val criteria = CourtSearchCriteria(
-            binding.etHomeSearch.text.toString().trim(),
-            viewModel.selectedDate.value,
-            viewModel.selectedDistrict.value
-        )
-        requireContext().getSystemService(InputMethodManager::class.java)
-            ?.hideSoftInputFromWindow(binding.etHomeSearch.windowToken, 0)
-        binding.etHomeSearch.clearFocus()
-        parentFragmentManager.setFragmentResult(CourtSearchCriteria.RESULT_KEY, criteria.toBundle())
-        openCourtSearch()
     }
 
     private fun openCourtSearch() {
         (activity as? MainActivity)?.findViewById<ViewPager2>(R.id.mainViewPager)?.setCurrentItem(1, true)
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString("selectedDate", viewModel.selectedDate.value?.toString())
-        outState.putString("selectedDistrict", viewModel.selectedDistrict.value)
-    }
-
     override fun onResume() {
         super.onResume()
         viewModel.startInboxListener()
+        viewModel.loadUserDashboard()
     }
 
     override fun onPause() {
@@ -166,10 +136,8 @@ class HomeFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         featuredAdapter = null
+        favoriteAdapter = null
+        recentAdapter = null
         _binding = null
-    }
-
-    private companion object {
-        val DATE_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", Locale.forLanguageTag("vi-VN"))
     }
 }

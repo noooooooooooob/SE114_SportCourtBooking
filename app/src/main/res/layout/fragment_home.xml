@@ -68,39 +68,132 @@
                 android:textColor="@color/home_muted"
                 android:textSize="15sp" />
 
-            <LinearLayout style="@style/Widget.Smash.SearchPanel">
-
-                <androidx.appcompat.widget.AppCompatEditText
-                    android:id="@+id/etHomeSearch"
-                    style="@style/Widget.Smash.CourtQuery"
-                    android:hint="@string/home_search_hint"
-                    android:inputType="textCapWords" />
+            <FrameLayout
+                android:id="@+id/nextBookingCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/home_dp_14"
+                android:background="@drawable/bg_week_feature"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:padding="16dp">
 
                 <LinearLayout
+                    android:id="@+id/nextBookingContent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="horizontal">
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-                    <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/btnChooseDate"
-                        style="@style/Widget.Smash.CourtPill.Choice"
-                        android:layout_marginEnd="8dp"
-                        android:drawableStart="@drawable/ic_court_calendar"
-                        android:text="@string/court_search_date" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/btnChooseDistrict"
-                        style="@style/Widget.Smash.CourtPill.Choice"
-                        android:drawableStart="@drawable/ic_court_pin"
-                        android:text="@string/court_search_district" />
+                        <View
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_week_dot" />
+
+                        <TextView
+                            android:id="@+id/nextBookingDate"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textColor="@color/night_accent"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/home_next_booking_detail"
+                            android:textColor="@color/night_accent"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/nextBookingTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:letterSpacing="-0.02"
+                        android:textColor="@color/home_ink"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/nextBookingFacility"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/home_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/nextBookingMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/home_muted"
+                        android:textSize="13sp" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFindCourts"
-                    style="@style/Widget.Smash.SearchAction"
-                    android:text="@string/home_find_courts" />
-            </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/nextBookingEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/home_next_booking_empty_title"
+                            android:textColor="@color/home_ink"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/home_next_booking_empty_subtitle"
+                            android:textColor="@color/home_muted"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnQuickBook"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="40dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="@string/home_book_now"
+                        android:textAllCaps="false"
+                        android:textColor="@color/night_on_accent"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="@color/night_accent"
+                        app:cornerRadius="20dp" />
+                </LinearLayout>
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -144,6 +237,60 @@
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never"
                 android:paddingBottom="@dimen/home_dp_4" />
+
+            <LinearLayout
+                android:id="@+id/favoriteSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/home_dp_14"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_favorites_title"
+                    android:textColor="@color/home_ink"
+                    android:textSize="@dimen/home_sp_20"
+                    android:textStyle="bold" />
+
+                <com.se114.courtbooking.ui.home.FeaturedCourtsRecyclerView
+                    android:id="@+id/favoriteCourtsRecycler"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/home_dp_4"
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never"
+                    android:paddingBottom="@dimen/home_dp_4" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/recentSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/home_dp_14"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_recent_title"
+                    android:textColor="@color/home_ink"
+                    android:textSize="@dimen/home_sp_20"
+                    android:textStyle="bold" />
+
+                <com.se114.courtbooking.ui.home.FeaturedCourtsRecyclerView
+                    android:id="@+id/recentCourtsRecycler"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/home_dp_4"
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never"
+                    android:paddingBottom="@dimen/home_dp_4" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -8,6 +8,7 @@
     android:background="?attr/selectableItemBackground">
 
     <LinearLayout
+        android:id="@+id/dateTile"
         android:layout_width="48dp"
         android:layout_height="wrap_content"
         android:minHeight="55dp"

@@ -7,9 +7,12 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.se114.courtbooking.R
+import com.se114.courtbooking.data.model.Facility
 import com.se114.courtbooking.databinding.ItemHomeFeaturedCourtBinding
 
 internal data class HomeFeaturedCourt(
+    val facility: Facility,
     val name: String,
     val address: String,
     val price: String,
@@ -17,8 +20,9 @@ internal data class HomeFeaturedCourt(
     val imageUrl: String?
 )
 
-internal class HomeFeaturedCourtAdapter :
-    androidx.recyclerview.widget.ListAdapter<HomeFeaturedCourt, HomeFeaturedCourtAdapter.CourtHolder>(Diff) {
+internal class HomeFeaturedCourtAdapter(
+    private val onClick: (Facility) -> Unit
+) : androidx.recyclerview.widget.ListAdapter<HomeFeaturedCourt, HomeFeaturedCourtAdapter.CourtHolder>(Diff) {
 
     private var adaptiveCardWidthPx = 0
     private val widthListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
@@ -38,9 +42,10 @@ internal class HomeFeaturedCourtAdapter :
 
     /** Uses the screen-width card size and leaves a small next-card peek in the carousel. */
     private fun resizeCards(recyclerView: RecyclerView) {
-        val maxWidth = recyclerView.resources.getDimensionPixelSize(_root_ide_package_.com.se114.courtbooking.R.dimen.home_dp_320)
+        if (recyclerView.width <= 0) return
+        val maxWidth = recyclerView.resources.getDimensionPixelSize(R.dimen.home_dp_320)
         // The adaptive spacing scales with the card dimensions selected for this screen width.
-        val trailingSpace = recyclerView.resources.getDimensionPixelSize(_root_ide_package_.com.se114.courtbooking.R.dimen.home_dp_22)
+        val trailingSpace = recyclerView.resources.getDimensionPixelSize(R.dimen.home_dp_22)
         val nextWidth = minOf(maxWidth, recyclerView.width - trailingSpace).coerceAtLeast(1)
         if (adaptiveCardWidthPx == nextWidth) return
 
@@ -57,7 +62,7 @@ internal class HomeFeaturedCourtAdapter :
 
     override fun onBindViewHolder(holder: CourtHolder, position: Int) {
         holder.setCardWidth(adaptiveCardWidthPx)
-        holder.bind(getItem(position))
+        holder.bind(getItem(position), onClick)
     }
 
     class CourtHolder(private val binding: ItemHomeFeaturedCourtBinding) :
@@ -71,16 +76,21 @@ internal class HomeFeaturedCourtAdapter :
             }
         }
 
-        fun bind(court: HomeFeaturedCourt) {
+        fun bind(court: HomeFeaturedCourt, onClick: (Facility) -> Unit) {
+            binding.root.setOnClickListener { onClick(court.facility) }
             binding.courtName.text = court.name
             binding.courtAddress.text = court.address
             binding.courtRating.text = court.rating
             binding.courtPrice.text = binding.root.context.getString(
-                _root_ide_package_.com.se114.courtbooking.R.string.home_featured_price,
+                R.string.home_featured_price,
                 court.price
             )
+            val photoSource: Any = court.imageUrl?.takeIf { it.isNotBlank() }
+                ?: R.drawable.court_photo_placeholder
             Glide.with(binding.courtPhoto)
-                .load(court.imageUrl ?: _root_ide_package_.com.se114.courtbooking.R.drawable.court_photo_placeholder)
+                .load(photoSource)
+                .placeholder(R.drawable.court_photo_placeholder)
+                .error(R.drawable.court_photo_placeholder)
                 .centerCrop()
                 .into(binding.courtPhoto)
         }
@@ -88,7 +98,7 @@ internal class HomeFeaturedCourtAdapter :
 
     private companion object Diff : DiffUtil.ItemCallback<HomeFeaturedCourt>() {
         override fun areItemsTheSame(oldItem: HomeFeaturedCourt, newItem: HomeFeaturedCourt): Boolean =
-            oldItem.name == newItem.name
+            oldItem.facility.id == newItem.facility.id
 
         override fun areContentsTheSame(oldItem: HomeFeaturedCourt, newItem: HomeFeaturedCourt): Boolean =
             oldItem == newItem

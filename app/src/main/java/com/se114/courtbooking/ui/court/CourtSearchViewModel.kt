@@ -19,6 +19,8 @@ internal sealed class CourtSearchUiState {
 internal data class CourtSearchControls(
     val district: String? = null,
     val date: LocalDate? = null,
+    val timeSlots: List<SearchTimeSlot> = emptyList(),
+    val matchWholeRange: Boolean = true,
     val maxPrice: Long? = null,
     val minRating: Double = 0.0,
     val sort: FacilitySort = FacilitySort.NAME
@@ -35,6 +37,10 @@ internal class CourtSearchViewModel : ViewModel() {
     var appliedDistrict: String? = null
         private set
     var appliedDate: LocalDate? = null
+        private set
+    var appliedTimeSlots: List<SearchTimeSlot> = emptyList()
+        private set
+    var appliedMatchWholeRange: Boolean = true
         private set
     var keyword: String = ""
         private set
@@ -79,10 +85,31 @@ internal class CourtSearchViewModel : ViewModel() {
 
     fun setDate(date: LocalDate?) {
         _controls.value = currentControls().copy(date = date)
+        appliedDate = date
+        if (facilities != null) checkDate(keepResults = true)
+    }
+
+    fun setTimeSlots(slots: List<SearchTimeSlot>, matchWholeRange: Boolean) {
+        _controls.value = currentControls().copy(
+            timeSlots = slots,
+            matchWholeRange = matchWholeRange
+        )
+        appliedTimeSlots = slots
+        appliedMatchWholeRange = matchWholeRange
+        if (facilities != null) checkDate(keepResults = true)
     }
 
     fun setDistrict(district: String?) {
         _controls.value = currentControls().copy(district = district)
+        appliedDistrict = district
+        renderResults()
+    }
+
+    fun setKeyword(newKeyword: String) {
+        val trimmed = newKeyword.trim()
+        if (keyword == trimmed) return
+        keyword = trimmed
+        renderResults()
     }
 
     fun setFilters(maxPrice: Long?, minRating: Double) {
@@ -104,8 +131,12 @@ internal class CourtSearchViewModel : ViewModel() {
     fun restoreState(
         district: String?,
         date: LocalDate?,
+        timeSlots: List<SearchTimeSlot>,
+        matchWholeRange: Boolean,
         appliedDistrict: String?,
         appliedDate: LocalDate?,
+        appliedTimeSlots: List<SearchTimeSlot>,
+        appliedMatchWholeRange: Boolean,
         keyword: String,
         maxPrice: Long?,
         minRating: Double,
@@ -114,11 +145,15 @@ internal class CourtSearchViewModel : ViewModel() {
     ) {
         this.appliedDistrict = appliedDistrict
         this.appliedDate = appliedDate
+        this.appliedTimeSlots = appliedTimeSlots
+        this.appliedMatchWholeRange = appliedMatchWholeRange
         this.keyword = keyword
         this.location = location
         _controls.value = CourtSearchControls(
             district = district,
             date = date,
+            timeSlots = timeSlots,
+            matchWholeRange = matchWholeRange,
             maxPrice = maxPrice,
             minRating = minRating,
             sort = sort
@@ -130,6 +165,7 @@ internal class CourtSearchViewModel : ViewModel() {
         keyword = newKeyword.trim()
         appliedDistrict = c.district
         appliedDate = c.date
+        appliedTimeSlots = c.timeSlots
         checkDate()
     }
 
@@ -137,9 +173,11 @@ internal class CourtSearchViewModel : ViewModel() {
         keyword = criteria.keyword.trim()
         appliedDistrict = criteria.district
         appliedDate = criteria.date
+        appliedTimeSlots = emptyList()
         _controls.value = currentControls().copy(
             district = criteria.district,
-            date = criteria.date
+            date = criteria.date,
+            timeSlots = emptyList()
         )
         if (facilities != null) {
             checkDate()
@@ -151,8 +189,34 @@ internal class CourtSearchViewModel : ViewModel() {
     private fun checkDate(keepResults: Boolean = false) {
         val request = ++searchRequest
         val selected = appliedDate
+        val slots = appliedTimeSlots
         availableIds = null
         if (selected == null) {
+            if (slots.isNotEmpty()) {
+                val ranges = slots.mapNotNull { slot ->
+                    val s = com.se114.courtbooking.data.repository.BookingRepository.timeToMinutes(slot.startTime)
+                    val e = com.se114.courtbooking.data.repository.BookingRepository.timeToMinutes(slot.endTime)
+                    if (s != null && e != null && e > s) slot.startTime to slot.endTime else null
+                }
+                availableIds = facilities.orEmpty().filter { facility ->
+                    val openMin = com.se114.courtbooking.data.repository.BookingRepository.timeToMinutes(facility.openTime) ?: (6 * 60)
+                    val closeMin = com.se114.courtbooking.data.repository.BookingRepository.timeToMinutes(facility.closeTime) ?: (22 * 60)
+                    if (appliedMatchWholeRange) {
+                        ranges.any { (startTime, endTime) ->
+                            val reqStart = com.se114.courtbooking.data.repository.BookingRepository.timeToMinutes(startTime)!!
+                            val reqEnd = com.se114.courtbooking.data.repository.BookingRepository.timeToMinutes(endTime)!!
+                            reqStart >= openMin && reqEnd <= closeMin
+                        }
+                    } else {
+                        ranges.any { (startTime, endTime) ->
+                            com.se114.courtbooking.data.repository.BookingRepository.expandSlotStarts(startTime, endTime).any { s ->
+                                val sMin = com.se114.courtbooking.data.repository.BookingRepository.timeToMinutes(s) ?: return@any false
+                                sMin >= openMin && (sMin + 30) <= closeMin
+                            }
+                        }
+                    }
+                }.map { it.id }.toSet()
+            }
             resultsReady = true
             renderResults()
             return
@@ -162,7 +226,13 @@ internal class CourtSearchViewModel : ViewModel() {
         if (!keepResults) {
             _uiState.value = CourtSearchUiState.CheckingDate
         }
-        repository.getAvailableFacilityIds(selected.toString())
+        val availabilityTask = repository.getAvailableFacilityIdsForSlots(
+            dateIso = selected.toString(),
+            ranges = slots.map { it.startTime to it.endTime },
+            facilities = facilities.orEmpty(),
+            matchWholeRange = appliedMatchWholeRange
+        )
+        availabilityTask
             .addOnSuccessListener { ids ->
                 if (request == searchRequest) {
                     availableIds = ids

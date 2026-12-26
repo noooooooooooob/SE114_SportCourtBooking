@@ -29,11 +29,14 @@ class MyBookingsFragment : Fragment(R.layout.activity_my_bookings) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         if (savedInstanceState?.containsKey("monday") == true) {
+            val monday = LocalDate.ofEpochDay(savedInstanceState.getLong("monday"))
             calendar = BookingCalendar(
-                monday = LocalDate.ofEpochDay(savedInstanceState.getLong("monday")),
+                monday = monday,
                 selected = savedInstanceState.getString("selected")?.let(LocalDate::parse),
                 tab = BookingTab.valueOf(savedInstanceState.getString("tab")!!),
-                kind = BookingKind.valueOf(savedInstanceState.getString("kind")!!)
+                kind = BookingKind.valueOf(savedInstanceState.getString("kind")!!),
+                mode = savedInstanceState.getString("mode")?.let(CalendarViewMode::valueOf) ?: CalendarViewMode.WEEK,
+                month = savedInstanceState.getString("month")?.let(LocalDate::parse) ?: monday.withDayOfMonth(1)
             )
         }
         screen = BookingWeekUi(
@@ -48,7 +51,7 @@ class MyBookingsFragment : Fragment(R.layout.activity_my_bookings) {
         viewModel.state.observe(viewLifecycleOwner) { state ->
             when (state) {
                 MyBookingsUiState.Loading -> screen?.loading()
-                is MyBookingsUiState.Loaded -> screen?.show(state.bookings, today)
+                is MyBookingsUiState.Loaded -> screen?.show(state.bookings, today, state.packages)
                 is MyBookingsUiState.Failed -> {
                     screen?.failed(state.keepSessions)
                     if (state.keepSessions && isAdded) {
@@ -71,6 +74,8 @@ class MyBookingsFragment : Fragment(R.layout.activity_my_bookings) {
             outState.putString("selected", it.selected?.toString())
             outState.putString("tab", it.tab.name)
             outState.putString("kind", it.kind.name)
+            outState.putString("mode", it.mode.name)
+            outState.putString("month", it.month.toString())
         }
     }
 

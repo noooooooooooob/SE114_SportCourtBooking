@@ -262,6 +262,21 @@ class BookingRepository(
         status: String = STATUS_CONFIRMED,
         bookingCode: String = generateBookingCode("BK")
     ): Task<Booking> {
+        validateSingleBookingRequest(
+            customerId = customerId,
+            facilityId = facilityId,
+            courtId = courtId,
+            bookingDateIso = bookingDateIso,
+            startTime = startTime,
+            endTime = endTime,
+            durationHours = durationHours,
+            courtPrice = courtPrice,
+            totalAmount = totalAmount,
+            status = status
+        )?.let { error ->
+            return Tasks.forException(IllegalArgumentException(error))
+        }
+
         return getOccupiedSlotsForDate(courtId, bookingDateIso).onSuccessTask { occupied ->
             val requested = expandSlotStarts(startTime, endTime)
             if (requested.any { it in occupied }) {
@@ -316,6 +331,24 @@ class BookingRepository(
         status: String = STATUS_CONFIRMED,
         bookingCode: String = generateBookingCode("RC")
     ): Task<RecurringBookingResult> {
+        validateRecurringBookingRequest(
+            customerId = customerId,
+            facilityId = facilityId,
+            courtId = courtId,
+            daysOfWeek = daysOfWeek,
+            startDateIso = startDateIso,
+            endDateIso = endDateIso,
+            startTime = startTime,
+            endTime = endTime,
+            durationHours = durationHours,
+            courtPrice = courtPrice,
+            pricePerSession = pricePerSession,
+            totalAmount = totalAmount,
+            status = status
+        )?.let { error ->
+            return Tasks.forException(IllegalArgumentException(error))
+        }
+
         return checkRecurringConflicts(
             courtId, daysOfWeek, startDateIso, endDateIso, startTime, endTime
         ).onSuccessTask { conflicts ->
@@ -548,7 +581,99 @@ class BookingRepository(
         private const val STATUS_CONFIRMED = "CONFIRMED"
         private const val STATUS_COMPLETED = "COMPLETED"
         private val BLOCKING_STATUSES = setOf("PENDING", "CONFIRMED")
+        private val VALID_WEEKDAYS = setOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
         private val VIETNAM_ZONE: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
+
+        fun isSlotStarted(
+            dateStr: String,
+            startTimeStr: String,
+            now: LocalDateTime = LocalDateTime.now(VIETNAM_ZONE)
+        ): Boolean {
+            val date = parseFlexibleDate(dateStr) ?: return false
+            val minutes = timeToMinutes(startTimeStr) ?: return false
+            val startDateTime = if (minutes >= 24 * 60) {
+                LocalDateTime.of(date.plusDays(1), LocalTime.MIDNIGHT)
+            } else {
+                LocalDateTime.of(date, LocalTime.of(minutes / 60, minutes % 60))
+            }
+            return !now.isBefore(startDateTime)
+        }
+
+        fun validateSingleBookingRequest(
+            customerId: String,
+            facilityId: String,
+            courtId: String,
+            bookingDateIso: String,
+            startTime: String,
+            endTime: String,
+            durationHours: Double,
+            courtPrice: Double,
+            totalAmount: Double,
+            status: String = STATUS_CONFIRMED,
+            now: LocalDateTime = LocalDateTime.now(VIETNAM_ZONE)
+        ): String? {
+            if (customerId.isBlank()) return "Vui lòng đăng nhập để đặt sân."
+            if (facilityId.isBlank() || courtId.isBlank()) return "Thông tin sân không hợp lệ."
+            if (status !in BLOCKING_STATUSES) return "Trạng thái đặt sân không hợp lệ."
+            val date = parseFlexibleDate(bookingDateIso) ?: return "Ngày đặt sân không hợp lệ."
+            val today = now.toLocalDate()
+            if (date.isBefore(today)) return "Không thể đặt sân cho ngày trong quá khứ."
+
+            val startMin = timeToMinutes(startTime) ?: return "Giờ bắt đầu không hợp lệ."
+            val endMin = timeToMinutes(endTime) ?: return "Giờ kết thúc không hợp lệ."
+            if (endMin <= startMin) return "Giờ kết thúc phải sau giờ bắt đầu."
+            if (date == today && startMin <= now.hour * 60 + now.minute) {
+                return "Khung giờ này đã qua. Vui lòng chọn khung giờ khác."
+            }
+            if (durationHours <= 0.0 || courtPrice < 0.0 || totalAmount <= 0.0) {
+                return "Thời lượng hoặc chi phí đặt sân không hợp lệ."
+            }
+            return null
+        }
+
+        fun validateRecurringBookingRequest(
+            customerId: String,
+            facilityId: String,
+            courtId: String,
+            daysOfWeek: List<String>,
+            startDateIso: String,
+            endDateIso: String,
+            startTime: String,
+            endTime: String,
+            durationHours: Double,
+            courtPrice: Double,
+            pricePerSession: Double,
+            totalAmount: Double,
+            status: String = STATUS_CONFIRMED,
+            now: LocalDateTime = LocalDateTime.now(VIETNAM_ZONE)
+        ): String? {
+            if (customerId.isBlank()) return "Vui lòng đăng nhập để đặt lịch cố định."
+            if (facilityId.isBlank() || courtId.isBlank()) return "Thông tin sân không hợp lệ."
+            if (status !in BLOCKING_STATUSES) return "Trạng thái đặt lịch không hợp lệ."
+            if (daysOfWeek.isEmpty() || daysOfWeek.any { it !in VALID_WEEKDAYS }) {
+                return "Vui lòng chọn thứ hợp lệ trong tuần."
+            }
+            val startDate = parseFlexibleDate(startDateIso) ?: return "Ngày bắt đầu không hợp lệ."
+            val endDate = parseFlexibleDate(endDateIso) ?: return "Ngày kết thúc không hợp lệ."
+            val today = now.toLocalDate()
+            if (startDate.isBefore(today)) return "Ngày bắt đầu không được nằm trong quá khứ."
+            if (endDate.isBefore(startDate)) return "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu."
+
+            val startMin = timeToMinutes(startTime) ?: return "Giờ bắt đầu không hợp lệ."
+            val endMin = timeToMinutes(endTime) ?: return "Giờ kết thúc không hợp lệ."
+            if (endMin <= startMin) return "Giờ kết thúc phải sau giờ bắt đầu."
+
+            val sessionDates = expandRecurringSessionDates(daysOfWeek, startDate.toString(), endDate.toString())
+            if (sessionDates.isEmpty()) return "Khoảng ngày áp dụng không có buổi nào trùng thứ đã chọn."
+            val firstSessionDate = parseFlexibleDate(sessionDates.first())
+            if (firstSessionDate == today && startMin <= now.hour * 60 + now.minute) {
+                return "Buổi đầu tiên hôm nay đã qua giờ đặt. Vui lòng chọn từ ngày mai hoặc đổi khung giờ."
+            }
+            if (durationHours <= 0.0 || courtPrice < 0.0 || pricePerSession <= 0.0 || totalAmount <= 0.0) {
+                return "Thời lượng hoặc chi phí đặt lịch không hợp lệ."
+            }
+            return null
+        }
 
         fun isSlotEnded(dateStr: String, endTimeStr: String): Boolean {
             val date = parseFlexibleDate(dateStr) ?: return false

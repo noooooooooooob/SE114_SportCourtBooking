@@ -1,0 +1,6 @@
+<resources>
+    <string name="court_search_time_slot">Khung giờ</string>
+    <string name="court_search_any_time_slot">Mọi khung giờ</string>
+    <string name="court_search_slot_mode_small">Khung nhỏ</string>
+    <string name="court_search_slot_mode_large">Khung lớn</string>
+</resources>

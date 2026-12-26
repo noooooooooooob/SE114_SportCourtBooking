@@ -1,0 +1,9 @@
+<resources>
+    <string name="home_next_booking_label">Lịch sắp tới</string>
+    <string name="home_next_booking_detail">Chi tiết ›</string>
+    <string name="home_next_booking_empty_title">Chưa có lịch sắp tới</string>
+    <string name="home_next_booking_empty_subtitle">Chọn sân phù hợp và đặt lịch chơi ngay hôm nay</string>
+    <string name="home_book_now">Đặt sân ngay</string>
+    <string name="home_favorites_title">Sân yêu thích</string>
+    <string name="home_recent_title">Đặt gần đây</string>
+</resources>

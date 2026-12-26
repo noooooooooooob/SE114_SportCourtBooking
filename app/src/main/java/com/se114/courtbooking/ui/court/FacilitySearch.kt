@@ -42,7 +42,7 @@ internal fun searchFacilities(
 
     return facilities.asSequence()
         .filter { availableIds == null || it.id in availableIds }
-        .filter { district == null || it.district == district }
+        .filter { district == null || it.resolvedDistrict() == district }
         .filter { maxPrice == null || (it.minPrice != null && it.minPrice <= maxPrice) }
         .filter { minRating == 0.0 || (it.ratingCount > 0 && it.ratingAvg >= minRating) }
         .filter { facility ->
@@ -52,6 +52,24 @@ internal fun searchFacilities(
         .map { FacilityResult(it, location?.let { origin -> distanceKm(origin, it) }) }
         .sortedWith(order.then(byName))
         .toList()
+}
+
+internal fun Facility.resolvedDistrict(): String {
+    val parts = address.split(",")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+    val fromAddress = parts.firstOrNull { part ->
+        val lower = part.lowercase(vietnameseLocale)
+        lower.startsWith("quận ") ||
+            lower.startsWith("huyện ") ||
+            lower.startsWith("thị xã ") ||
+            (lower.startsWith("thành phố ") && !lower.contains("hồ chí minh") && !lower.contains("hà nội")) ||
+            lower == "thủ đức"
+    } ?: parts.lastOrNull()?.takeUnless { part ->
+        val lower = part.lowercase(vietnameseLocale)
+        lower.contains("hồ chí minh") || lower == "tp.hcm" || lower == "tphcm" || lower.startsWith("tỉnh ")
+    }
+    return fromAddress ?: district.trim()
 }
 
 private val diacritics = Regex("\\p{M}+")

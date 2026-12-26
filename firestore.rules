@@ -19,7 +19,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get: if isOwner(uid);
+      allow get: if signedIn();
       allow create: if isOwner(uid) &&
         request.resource.data.id == uid &&
         request.resource.data.role == 'CUSTOMER';
@@ -77,9 +77,30 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/facilities/$(request.resource.data.facilityId)).data.status == 'ACTIVE';
     }
 
+    function validIsoDate(value) {
+      return value is string && value.matches('20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+
+    function validTime(value) {
+      return value is string && value.matches('([01][0-9]|2[0-3]):[0-5][0-9]');
+    }
+
+    function validEndTime(value) {
+      return value is string && value.matches('(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)');
+    }
+
     match /bookings/{id} {
       allow read: if signedIn();
       allow create: if isOwner(request.resource.data.customerId) &&
+        text(request.resource.data.facilityId, 100) &&
+        text(request.resource.data.courtId, 100) &&
+        validIsoDate(request.resource.data.bookingDate) &&
+        validTime(request.resource.data.startTime) &&
+        validEndTime(request.resource.data.endTime) &&
+        request.resource.data.startTime < request.resource.data.endTime &&
+        request.resource.data.durationHours is number &&
+        request.resource.data.durationHours > 0 &&
+        request.resource.data.durationHours <= 24 &&
         request.resource.data.status in ['PENDING', 'CONFIRMED'] &&
         request.resource.data.paymentStatus in ['UNPAID', 'PAID'] &&
         request.resource.data.totalAmount is number &&
@@ -91,9 +112,20 @@ service cloud.firestore {
     match /recurring_bookings/{id} {
       allow read: if signedIn();
       allow create: if isOwner(request.resource.data.customerId) &&
+        text(request.resource.data.facilityId, 100) &&
+        text(request.resource.data.courtId, 100) &&
         request.resource.data.status in ['PENDING', 'CONFIRMED'] &&
         request.resource.data.daysOfWeek is list &&
         request.resource.data.daysOfWeek.size() > 0 &&
+        request.resource.data.daysOfWeek.size() <= 7 &&
+        validIsoDate(request.resource.data.startDate) &&
+        validIsoDate(request.resource.data.endDate) &&
+        request.resource.data.startDate <= request.resource.data.endDate &&
+        validTime(request.resource.data.startTime) &&
+        validEndTime(request.resource.data.endTime) &&
+        request.resource.data.startTime < request.resource.data.endTime &&
+        request.resource.data.bookingIds is list &&
+        request.resource.data.bookingIds.size() > 0 &&
         request.resource.data.totalAmount is number &&
         request.resource.data.totalAmount > 0;
       allow update: if isOwner(resource.data.customerId) &&

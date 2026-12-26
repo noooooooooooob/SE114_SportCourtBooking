@@ -62,19 +62,42 @@ internal class BookingDetailViewModel(application: Application) : AndroidViewMod
     private val _reviewSubmitState = MutableLiveData<ReviewSubmitUiState>(ReviewSubmitUiState.Idle)
     val reviewSubmitState: LiveData<ReviewSubmitUiState> = _reviewSubmitState
 
-    fun loadFacilityDetails(facilityId: String) {
-        if (facilityId.isBlank()) return
+    fun loadFacilityDetails(facilityId: String, facilityName: String = "") {
+        val trimmedId = facilityId.trim()
+        val trimmedName = facilityName.trim()
+        if (trimmedId.isBlank() && trimmedName.isBlank()) return
+
         val facilities = firestore.collection(COLLECTION_FACILITIES)
-        facilities.document(facilityId).get().addOnSuccessListener { document ->
-            if (document.exists()) {
-                _facilityDoc.value = document
-            } else {
-                facilities.whereEqualTo("id", facilityId).limit(1).get()
-                    .addOnSuccessListener { matches ->
-                        matches.documents.firstOrNull()?.let { _facilityDoc.value = it }
+        fun findInActiveFacilities() {
+            facilities.whereEqualTo("status", "ACTIVE").get()
+                .addOnSuccessListener { snapshot ->
+                    val docs = snapshot.documents
+                    val match = docs.firstOrNull { doc ->
+                        trimmedId.isNotBlank() && (doc.id == trimmedId || doc.getString("id") == trimmedId)
+                    } ?: docs.firstOrNull { doc ->
+                        trimmedName.isNotBlank() &&
+                            doc.getString("name")?.trim()?.equals(trimmedName, ignoreCase = true) == true
                     }
-            }
+                    if (match != null) {
+                        _facilityDoc.value = match
+                    }
+                }
         }
+
+        if (trimmedId.isBlank()) {
+            findInActiveFacilities()
+            return
+        }
+
+        facilities.document(trimmedId).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    _facilityDoc.value = document
+                } else {
+                    findInActiveFacilities()
+                }
+            }
+            .addOnFailureListener { findInActiveFacilities() }
     }
 
     fun markBookingCompleted(bookingId: String) {
@@ -221,27 +244,18 @@ internal class BookingDetailViewModel(application: Application) : AndroidViewMod
         if (_reviewSubmitState.value is ReviewSubmitUiState.Submitting) return
         _reviewSubmitState.value = ReviewSubmitUiState.Submitting
 
-        firestore.collection(COLLECTION_USERS).document(user.uid).get()
-            .continueWithTask { userTask ->
-                val customerName = userTask.takeIf { it.isSuccessful }?.result?.getString("fullName")
-                    ?.takeIf { it.isNotBlank() }
-                    ?: user.displayName?.takeIf { it.isNotBlank() }
-                    ?: defaultName
-
-                val createdAt = savedReviewCreatedAt ?: Timestamp.now()
-                val reviewDoc = Review(
-                    id = bookingId,
-                    bookingId = bookingId,
-                    customerId = user.uid,
-                    customerName = customerName,
-                    facilityId = facilityId,
-                    rating = rating.toDouble(),
-                    comment = comment,
-                    createdAt = createdAt
-                )
-                savedReviewCreatedAt = createdAt
-                firestore.collection(COLLECTION_REVIEWS).document(bookingId).set(reviewDoc)
-            }
+        val createdAt = savedReviewCreatedAt ?: Timestamp.now()
+        val reviewDoc = Review(
+            id = bookingId,
+            bookingId = bookingId,
+            customerId = user.uid,
+            facilityId = facilityId,
+            rating = rating.toDouble(),
+            comment = comment,
+            createdAt = createdAt
+        )
+        savedReviewCreatedAt = createdAt
+        firestore.collection(COLLECTION_REVIEWS).document(bookingId).set(reviewDoc)
             .addOnSuccessListener {
                 _reviewSubmitState.value = ReviewSubmitUiState.Success(BookingReview(rating, comment), isNewReview)
                 updateFacilityRating(facilityId)
